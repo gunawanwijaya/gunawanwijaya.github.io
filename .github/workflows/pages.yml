@@ -36,9 +36,30 @@ jobs:
             shape/index.html
           key: shape-build-${{ hashFiles('shape/Makefile', 'shape/boot.js', 'shape/shape.js', 'shape/shape.css', 'shape/html/**', 'shape/src/**', 'shape/styles/**') }}
 
+      - name: Resolve latest esbuild version
+        id: esbuild-ver
+        if: steps.shape-cache.outputs.cache-hit != 'true'
+        run: |
+          VER=$(curl -fsSL https://registry.npmjs.org/@esbuild/linux-x64/latest | jq -r .version)
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Restore cached esbuild binary
+        if: steps.shape-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/esbuild
+          key: esbuild-${{ runner.os }}-${{ steps.esbuild-ver.outputs.version }}
+
       - name: Build Shape artifacts
         if: steps.shape-cache.outputs.cache-hit != 'true'
-        run: make -C shape build
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          make -C shape build ESBUILD_VER="${{ steps.esbuild-ver.outputs.version }}"
+          if [ -x shape/.bin/esbuild ]; then
+            mkdir -p "$HOME/.local/bin"
+            mv shape/.bin/esbuild "$HOME/.local/bin/esbuild"
+            rm -rf shape/.bin
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

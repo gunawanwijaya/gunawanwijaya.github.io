@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Gunawan Wijaya
 
-ESBUILD_VER := 0.25.0
+ESBUILD_VER ?= latest
 SYS_ESBUILD := $(shell command -v esbuild 2>/dev/null)
 ESBUILD     := $(if $(SYS_ESBUILD),$(SYS_ESBUILD),./.bin/esbuild)
-ESBUILD_DEP := $(if $(SYS_ESBUILD),,.bin/esbuild)
+ESBUILD_DEP := $(if$(SYS_ESBUILD),,.bin/esbuild)
 
 DIST   := dist
 TARGET := es2022
@@ -24,7 +24,6 @@ ARCH_RAW := $(shell uname -m)
 ES_OS    := $(if $(filter Darwin,$(OS_RAW)),darwin,linux)
 ES_ARCH  := $(if $(filter arm64 aarch64,$(ARCH_RAW)),arm64,x64)
 ES_PKG   := $(ES_OS)-$(ES_ARCH)
-ES_URL   := https://registry.npmjs.org/@esbuild/$(ES_PKG)/-/$(ES_PKG)-$(ESBUILD_VER).tgz
 
 .PHONY: all build html watch serve clean distclean
 
@@ -32,9 +31,11 @@ all: build
 
 .bin/esbuild:
 	@mkdir -p .bin
-	@echo "Downloading standalone esbuild v$(ESBUILD_VER) ($(ES_PKG))..."
-	@curl -fsSL "$(ES_URL)" | tar -xzO package/bin/esbuild > .bin/esbuild
-	@chmod +x .bin/esbuild
+	@set -e; \
+	VER="$(ESBUILD_VER)"; \
+	if [ "$$VER" = "latest" ]; then \ 	VER=$$(curl -fsSL "https://registry.npmjs.org/@esbuild/$(ES_PKG)/latest" \vert{} grep -o '"version":"[^"]*"' \vert{} head -n1 \vert{} cut -d'"' -f4); \ fi; \ test -n "$$VER"; \ echo "Downloading standalone esbuild v$$VER ($(ES_PKG))..."; \
+	curl -fsSL "https://registry.npmjs.org/@esbuild/$(ES_PKG)/-/$(ES_PKG)-$$VER.tgz" | tar -xzO package/bin/esbuild > .bin/esbuild; \
+	chmod +x .bin/esbuild
 
 html: index.html
 
@@ -48,24 +49,22 @@ $(DIST)/boot.min.js: boot.js $(ESBUILD_DEP)
 	@mkdir -p $(DIST)
 	@$(ESBUILD) boot.js --target=$(TARGET) --minify --sourcemap=linked --legal-comments=none "--banner:js=$(BANNER)" --outfile=$(DIST)/boot.min.js
 
-$(DIST)/shape.min.js: shape.js $(UI_SRCS) $(ESBUILD_DEP)
+$(DIST)/shape.min.js: shape.js $(UI_SRCS)$(ESBUILD_DEP)
 	@mkdir -p $(DIST)
 	@$(ESBUILD) shape.js $(JS_FLAGS) --outfile=$(DIST)/shape.min.js
 
-$(DIST)/worker.min.js: $(WORKER_SRCS) $(ESBUILD_DEP)
+$(DIST)/worker.min.js: $(WORKER_SRCS)$(ESBUILD_DEP)
 	@mkdir -p $(DIST)
 	@$(ESBUILD) src/worker.js $(JS_FLAGS) --outfile=$(DIST)/worker.min.js
 
-$(DIST)/shape.min.css: $(CSS_SRCS) $(ESBUILD_DEP)
+$(DIST)/shape.min.css: $(CSS_SRCS)$(ESBUILD_DEP)
 	@mkdir -p $(DIST)
 	@$(ESBUILD) shape.css $(CSS_FLAGS) --outfile=$(DIST)/shape.min.css
 
 watch: $(ESBUILD_DEP) index.html
 	@mkdir -p $(DIST)
-	@$(ESBUILD) boot.js --target=$(TARGET) --minify --sourcemap=linked --legal-comments=none "--banner:js=$(BANNER)" --outfile=$(DIST)/boot.min.js --watch=forever & \
-	$(ESBUILD) shape.js $(JS_FLAGS) --outfile=$(DIST)/shape.min.js --watch=forever & \
-	$(ESBUILD) src/worker.js $(JS_FLAGS) --outfile=$(DIST)/worker.min.js --watch=forever & \
-	$(ESBUILD) shape.css $(CSS_FLAGS) --outfile=$(DIST)/shape.min.css --watch=forever & \
+	@$(ESBUILD) boot.js --target=$(TARGET) --minify --sourcemap=linked --legal-comments=none "--banner:js=$(BANNER)" --outfile=$(DIST)/boot.min.js --watch=forever & \ $(ESBUILD) shape.js $(JS_FLAGS) --outfile=$(DIST)/shape.min.js --watch=forever & \
+	$(ESBUILD) src/worker.js $(JS_FLAGS) --outfile=$(DIST)/worker.min.js --watch=forever & \ $(ESBUILD) shape.css $(CSS_FLAGS) --outfile=$(DIST)/shape.min.css --watch=forever & \
 	while true; do sleep 1; $(MAKE) -s index.html; done & \
 	wait
 
