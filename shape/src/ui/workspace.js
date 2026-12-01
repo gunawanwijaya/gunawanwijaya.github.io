@@ -240,7 +240,7 @@ export function createWorkspaceController(env) {
         groups,
         counts: meta.counts,
         splitMode: split,
-        hideOpenComposer: !env.getIsMobile() && viewHasComposer,
+        hideOpenComposer: viewHasComposer,
         getSelectedOutcomeIdx: st.getSelectedOutcomeIdx,
         onSelectOutcome: (/** @type {number} */ outIdx) => {
           st.outcomeSelectionMap.set(st.activeEntryKey(), outIdx);
