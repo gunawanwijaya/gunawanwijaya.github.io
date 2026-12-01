@@ -27,6 +27,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Hash header & OG assets for cache key
+        id: og-hash
+        run: |
+          HASH=$(
+            {
+              awk '/<main>/{exit} 1' index.html
+              cat index-boot.js index.css index.js .github/scripts/capture-og.mjs
+            } | sha256sum | cut -d' ' -f1
+          )
+          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+
+      - name: Restore cached og-image.png (skip capture if header/OG unchanged)
+        id: og-cache
+        uses: actions/cache@v6
+        with:
+          path: og-image.png
+          key: og-image-cdp-${{ steps.og-hash.outputs.hash }}
+
+      - name: Capture 1200x630 og-image.png via Chrome CDP
+        if: steps.og-cache.outputs.cache-hit != 'true'
+        run: node .github/scripts/capture-og.mjs
+
       - name: Restore cached Shape build (skip rebuild if ./shape unchanged)
         id: shape-cache
         uses: actions/cache@v6

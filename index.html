@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none';" />
   <meta name="description" content="Gunawan Wijaya: Engineering Lead and Principal Backend Engineer (Go) focused on Applied AI, zero-skew ML serving, and distributed systems." />
   <title>Gunawan Wijaya | Engineering Lead &amp; Principal Backend Engineer (Go)</title>
   <link id="favicon" rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -16,450 +17,9 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <script>
-    (function () {
-      var saved = localStorage.getItem("theme-preference") || "system";
-      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      var resolved = (saved === "light" || saved === "dark") ? saved : (prefersDark ? "dark" : "light");
-      var root = document.documentElement;
-      root.setAttribute("data-theme-mode", saved);
-      root.setAttribute("data-theme", resolved);
-      root.style.colorScheme = resolved;
-      root.style.backgroundColor = resolved === "dark" ? "#0c0f14" : "#f8fafc";
-    })();
-  </script>
-  <style>
-    :root,
-    html[data-theme="light"] {
-      color-scheme: light;
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-alt: #f1f5f9;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #1f3a5f;
-      --accent-soft: #e8eef6;
-      --border: #e2e8f0;
-      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --avatar-bg: #f0f2f5;
-      --avatar-fg: #d34f4f;
-    }
-
-    html[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #0c0f14;
-      --surface: #141922;
-      --surface-alt: #1b2230;
-      --text: #e6ebf2;
-      --muted: #9aa6b8;
-      --accent: #60a5fa;
-      --accent-soft: rgba(96, 165, 250, 0.12);
-      --border: #252e3d;
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-      --avatar-bg: #141922;
-      --avatar-fg: #f06565;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      background-color: var(--bg);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, Helvetica, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      transition: background-color 0.18s ease, color 0.18s ease;
-    }
-
-    .container {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 1.5rem 1.25rem 3.5rem;
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 2.25rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.55rem;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--muted);
-      text-decoration: none;
-      letter-spacing: 0.01em;
-    }
-
-    .brand-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .brand-icon .bg {
-      fill: var(--avatar-bg);
-      transition: fill 0.18s ease;
-    }
-
-    .brand-icon .fg {
-      fill: var(--avatar-fg);
-      transition: fill 0.18s ease;
-    }
-
-    .theme-switch {
-      display: inline-flex;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px;
-      gap: 2px;
-    }
-
-    .theme-btn {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 500;
-      padding: 0.35rem 0.65rem;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .theme-btn:hover {
-      color: var(--text);
-    }
-
-    .theme-btn[aria-pressed="true"] {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: var(--shadow);
-      font-weight: 600;
-    }
-
-    header {
-      margin-bottom: 2.5rem;
-    }
-
-    h1 {
-      font-size: clamp(1.85rem, 4.5vw, 2.5rem);
-      line-height: 1.15;
-      letter-spacing: -0.025em;
-      margin-bottom: 0.5rem;
-    }
-
-    .headline {
-      font-size: clamp(1rem, 2.3vw, 1.15rem);
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 0.4rem;
-    }
-
-    .location {
-      font-size: 0.92rem;
-      color: var(--muted);
-      margin-bottom: 1.1rem;
-    }
-
-    .summary {
-      font-size: 1rem;
-      color: var(--text);
-      max-width: 72ch;
-      margin-bottom: 1.4rem;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.65rem;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 40px;
-      padding: 0.5rem 0.95rem;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      box-shadow: var(--shadow);
-      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    html[data-theme="dark"] .btn.primary {
-      color: #0c0f14;
-    }
-
-    .btn.primary:hover {
-      opacity: 0.92;
-      color: #ffffff;
-    }
-
-    html[data-theme="dark"] .btn.primary:hover {
-      color: #0c0f14;
-    }
-
-    section {
-      margin-top: 2.75rem;
-    }
-
-    h2 {
-      font-size: 0.95rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      margin-bottom: 1rem;
-      padding-bottom: 0.45rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    h3 {
-      font-size: 1.05rem;
-      line-height: 1.35;
-      margin-bottom: 0.25rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.2rem 1.3rem;
-      margin-bottom: 1rem;
-      box-shadow: var(--shadow);
-    }
-
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 0.35rem 1rem;
-      margin-bottom: 0.45rem;
-    }
-
-    .meta {
-      font-size: 0.85rem;
-      color: var(--accent);
-      font-weight: 500;
-      margin-bottom: 0.45rem;
-    }
-
-    .period {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .card p {
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin-bottom: 0.6rem;
-    }
-
-    .card p:last-child {
-      margin-bottom: 0;
-    }
-
-    ul {
-      padding-left: 1.15rem;
-      color: var(--muted);
-      font-size: 0.94rem;
-    }
-
-    li {
-      margin-bottom: 0.4rem;
-    }
-
-    li:last-child {
-      margin-bottom: 0;
-    }
-
-    li strong {
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.86em;
-      background: var(--surface-alt);
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
-      color: var(--text);
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1rem;
-    }
-
-    .grid-2 .card {
-      margin-bottom: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .skill-row {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem 1.15rem;
-      box-shadow: var(--shadow);
-    }
-
-    .skill-title {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 0.35rem;
-    }
-
-    .skill-list {
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    a.inline {
-      color: var(--accent);
-      text-decoration: none;
-    }
-
-    a.inline:hover {
-      text-decoration: underline;
-    }
-
-    .tag-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-top: 0.75rem;
-    }
-
-    .tag {
-      font-size: 0.76rem;
-      font-weight: 500;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    footer {
-      margin-top: 3.25rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.5rem 1.5rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    @media (min-width: 680px) {
-      .container {
-        padding: 2.25rem 2rem 4rem;
-      }
-
-      .grid-2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 480px) {
-      .topbar {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .actions .btn.primary {
-        grid-column: 1 / -1;
-      }
-    }
-
-    /* Smooth unified theme cross-fade (modern browsers) */
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation-duration: 220ms;
-      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    /* Fallback: sync every element on the exact same clock */
-    html.theme-transition,
-    html.theme-transition *,
-    html.theme-transition *::before,
-    html.theme-transition *::after {
-      transition:
-        background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
-        color 220ms cubic-bezier(0.4, 0, 0.2, 1),
-        border-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
-        box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1),
-        fill 220ms cubic-bezier(0.4, 0, 0.2, 1),
-        stroke 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      ::view-transition-old(root),
-      ::view-transition-new(root) {
-        animation-duration: 0.01ms;
-      }
-      html.theme-transition,
-      html.theme-transition *,
-      html.theme-transition *::before,
-      html.theme-transition *::after {
-        transition: none !important;
-      }
-    }
-  </style>
+  <script src="./index-boot.js"></script>
+  <link rel="stylesheet" href="./index.css" />
+  <script type="module" src="./index.js"></script>
 </head>
 <body>
   <div class="container">
@@ -480,11 +40,11 @@
         </svg>
         <span>gunawan.wijaya.cc</span>
       </a>
-      <div class="theme-switch" role="group" aria-label="Color theme">
-        <button type="button" class="theme-btn" data-set-theme="system" aria-pressed="true">System</button>
-        <button type="button" class="theme-btn" data-set-theme="light" aria-pressed="false">Light</button>
-        <button type="button" class="theme-btn" data-set-theme="dark" aria-pressed="false">Dark</button>
-      </div>
+      <theme-switch role="group" aria-label="Color theme">
+        <button type="button" data-set-theme="system" aria-pressed="true">System</button>
+        <button type="button" data-set-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+      </theme-switch>
     </nav>
 
     <header>
@@ -494,6 +54,16 @@
       <p class="summary">
         10+ years building high-volume Go backend systems and leading engineering organizations across fintech and e-commerce logistics (Tokopedia, KoinWorks, Brick). Currently focused on production Applied AI and ML systems engineering, pairing Python training and evaluation pipelines with deterministic Go inference, LLM gateways, hybrid RAG, and MCP agent control planes.
       </p>
+      <div class="og-only" aria-hidden="true">
+        <p class="og-tagline">10+ yrs Go &amp; Distributed Systems (Tokopedia, KoinWorks, Brick) · Production Applied AI</p>
+        <div class="og-pills">
+          <span class="og-pill">Go + ONNX</span>
+          <span class="og-pill">LLM Gateway</span>
+          <span class="og-pill">Hybrid RAG</span>
+          <span class="og-pill">MCP &amp; Evals</span>
+          <span class="og-pill">OpenTelemetry</span>
+        </div>
+      </div>
       <div class="actions">
         <a class="btn primary" href="https://drive.google.com/file/d/1MKj5X5PLBAwqaPAOYFXATreJmVn7znS0/view?usp=sharing" target="_blank" rel="noopener">View CV (PDF)</a>
         <a class="btn" href="https://github.com/gunawanwijaya/apprentice" target="_blank" rel="noopener">Apprentice Lab</a>
@@ -594,17 +164,25 @@
 
           <article class="card">
             <div>
-              <h3><a class="inline" href="https://github.com/brick-io/brock" target="_blank" rel="noopener">brick-io/brock</a></h3>
-              <div class="meta">Co-Author | Go (98.4%)</div>
-              <p>Internal opinionated Go SDK initiated at Brick covering unified HTTP utilities, SQL helpers, typed error constants, and multi-format parsing (JSON, XML, YAML, TOML).</p>
+              <h3><a class="inline" href="https://github.com/gunawanwijaya/apic" target="_blank" rel="noopener">gunawanwijaya/apic</a></h3>
+              <div class="meta">Author | Go (stdlib only)</div>
+              <p>Zero-dependency OpenAPI 3.1.0 transpiler and Go SDK compiler for <code>go:generate</code>, emitting single-file clients, servers, webhooks, sealed unions, and streaming <code>io.Pipe</code> multipart.</p>
             </div>
           </article>
 
           <article class="card">
             <div>
-              <h3><a class="inline" href="https://gist.github.com/gunawanwijaya/8393e771c7f1858d73fa80adb9d491cf" target="_blank" rel="noopener">Telegram Bot API -&gt; Go Codegen</a></h3>
-              <div class="meta">Author | Go &amp; Vanilla JS</div>
-              <p>Automated specification-to-Go code generator that parses the official Telegram Bot API documentation directly into typed Go structs and HTTP handlers.</p>
+              <h3><a class="inline" href="./shape/">Shape Workbench</a></h3>
+              <div class="meta">Author | Vanilla JS, CSS &amp; Web Workers</div>
+              <p>Zero-dependency declarative <code>.shape.json</code> layout engine and sandboxed API contract workbench with an OPFS-backed Worker arena and local Service Worker (<code>__wire/</code>) capture.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <h3><a class="inline" href="https://github.com/brick-io/brock" target="_blank" rel="noopener">brick-io/brock</a></h3>
+              <div class="meta">Co-Author | Go (98.4%)</div>
+              <p>Internal opinionated Go SDK initiated at Brick covering unified HTTP utilities, SQL helpers, typed error constants, and multi-format parsing (JSON, XML, YAML, TOML).</p>
             </div>
           </article>
         </div>
@@ -639,101 +217,6 @@
     </footer>
   </div>
 
-  <script>
-    (function () {
-      var root = document.documentElement;
-      var media = window.matchMedia("(prefers-color-scheme: dark)");
-      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-      var buttons = document.querySelectorAll("[data-set-theme]");
-      var faviconEl = document.getElementById("favicon");
-      var themeColorEl = document.getElementById("theme-color");
-      var transitionTimer = null;
-
-      function buildFaviconUri(resolvedTheme) {
-        var bg = resolvedTheme === "dark" ? "#141922" : "#f0f2f5";
-        var fg = resolvedTheme === "dark" ? "#f06565" : "#d34f4f";
-        var svg =
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 6">' +
-          '<rect fill="' + bg + '" width="6" height="6" rx="1.15"/>' +
-          '<g fill="' + fg + '" transform="translate(0.5,0.5)" shape-rendering="crispEdges">' +
-          '<rect x="1" y="0" width="1" height="1"/>' +
-          '<rect x="3" y="0" width="1" height="1"/>' +
-          '<rect x="0" y="1" width="1" height="2"/>' +
-          '<rect x="2" y="1" width="1" height="1"/>' +
-          '<rect x="4" y="1" width="1" height="2"/>' +
-          '<rect x="1" y="3" width="1" height="1"/>' +
-          '<rect x="3" y="3" width="1" height="1"/>' +
-          '<rect x="2" y="4" width="1" height="1"/>' +
-          '</g></svg>';
-        return "data:image/svg+xml," + encodeURIComponent(svg);
-      }
-
-      function commitTheme(mode) {
-        var resolved = (mode === "light" || mode === "dark")
-          ? mode
-          : (media.matches ? "dark" : "light");
-
-        root.setAttribute("data-theme-mode", mode);
-        root.setAttribute("data-theme", resolved);
-        root.style.colorScheme = resolved;
-        root.style.backgroundColor = "";
-
-        if (faviconEl) {
-          faviconEl.setAttribute("href", buildFaviconUri(resolved));
-        }
-        if (themeColorEl) {
-          themeColorEl.setAttribute("content", resolved === "dark" ? "#0c0f14" : "#f8fafc");
-        }
-
-        buttons.forEach(function (btn) {
-          btn.setAttribute("aria-pressed", btn.getAttribute("data-set-theme") === mode ? "true" : "false");
-        });
-      }
-
-      function applyTheme(mode, animate) {
-        if (!animate || reduceMotion.matches) {
-          commitTheme(mode);
-          return;
-        }
-
-        if (document.startViewTransition) {
-          document.startViewTransition(function () {
-            commitTheme(mode);
-          });
-          return;
-        }
-
-        clearTimeout(transitionTimer);
-        root.classList.add("theme-transition");
-        commitTheme(mode);
-        transitionTimer = setTimeout(function () {
-          root.classList.remove("theme-transition");
-        }, 240);
-      }
-
-      var currentMode = localStorage.getItem("theme-preference") || "system";
-      applyTheme(currentMode, false);
-
-      buttons.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var mode = btn.getAttribute("data-set-theme");
-          localStorage.setItem("theme-preference", mode);
-          applyTheme(mode, true);
-        });
-      });
-
-      var onSystemChange = function () {
-        if ((localStorage.getItem("theme-preference") || "system") === "system") {
-          applyTheme("system", true);
-        }
-      };
-
-      if (media.addEventListener) {
-        media.addEventListener("change", onSystemChange);
-      } else if (media.addListener) {
-        media.addListener(onSystemChange);
-      }
-    })();
-  </script>
+  <og-stage aria-label="OG Card Preview Controls"></og-stage>
 </body>
 </html>
