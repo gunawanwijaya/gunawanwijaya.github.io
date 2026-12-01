@@ -85,6 +85,7 @@ export async function launchCdpSession(opts = {}) {
     "--headless=new",
     "--no-sandbox",
     "--disable-gpu",
+    "--disable-setuid-sandbox",
     "--disable-dev-shm-usage",
     "--disable-extensions",
     "--disable-background-networking",
@@ -96,11 +97,14 @@ export async function launchCdpSession(opts = {}) {
   if (opts.hideScrollbars) args.push("--hide-scrollbars");
   args.push("about:blank");
 
-  const chrome = spawn(findChrome(), args, { stdio: ["ignore", "ignore", "pipe"] });
+  const chrome = spawn(findChrome(), args, {
+    env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: "disabled:" },
+    stdio: ["ignore", "ignore", "pipe"]
+  });
 
   const debugPort = await new Promise((/** @type {(v: string) => void} */ resolve, reject) => {
     let buf = "";
-    const timer = setTimeout(() => reject(new Error(`Chrome launch timeout:\n${buf}`)), 10_000);
+    const timer = setTimeout(() => reject(new Error(`Chrome launch timeout:\n${buf}`)), 30_000);
     chrome.stderr.on("data", (chunk) => {
       buf += chunk.toString();
       const m = buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
