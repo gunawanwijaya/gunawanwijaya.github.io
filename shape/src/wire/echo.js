@@ -44,7 +44,7 @@ export function evaluateSyntheticWire(arena, op, draft) {
   if (op.auth.length > 0) {
     const token = (draft.authToken || "").trim();
     if (!token) {
-      issues.push({ severity: "warn", path: `auth (${op.auth.join("|")})`, msg: "No credential supplied for protected operation" });
+      issues.push({ severity: "err", path: `auth.${op.auth[0]}`, msg: "Missing required credential" });
       boundEntries.push({ loc: "auth", name: op.auth[0], required: true, value: "(empty)", entity: "securityScheme", ok: false });
     } else {
       headers.push(`Authorization: Bearer ${token}`);
@@ -121,13 +121,15 @@ export function evaluateSyntheticWire(arena, op, draft) {
         validateValueAgainstNode(arena, op.body.node, parsedBody, "body", issues);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        issues.push({ severity: "err", path: "body", msg: `Malformed JSON payload: ${msg}` });
+        issues.push({ severity: "err", path: "body", msg: `Malformed JSON: ${msg}` });
       }
       boundEntries.push({ loc: "body", name: op.body.mediaType, required: bodyReq, value: `${rawBodyText.length} bytes`, entity: bodyEntity, ok: issues.length === before });
     } else {
       boundEntries.push({ loc: "body", name: op.body.mediaType, required: bodyReq, value: `${rawBodyText.length} bytes`, entity: bodyEntity, ok: true });
     }
   }
+
+  issues.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "err" ? -1 : 1));
 
   const baseUrl = (arena.endpoints[0] && arena.endpoints[0].url) || "https://sandbox.shape.local";
   const qs = queryPairs.length ? `?${queryPairs.join("&")}` : "";
