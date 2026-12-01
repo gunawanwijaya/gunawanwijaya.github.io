@@ -36,7 +36,7 @@
             aria-label="Dismiss wire receipt"
             title="Dismiss"
           >
-            <span data-icon="x"></span>
+            <span data-icon="x" data-icon-color="red"></span>
           </button>
         </article>
       </template>
@@ -87,7 +87,10 @@
               <span class="mono" data-ref="path"></span>
               <span class="sh-badge mono" data-color="indigo" data-ref="opId"></span>
             </div>
-            <button type="button" class="sh-btn primary" data-ref="openBtn" data-action="open-composer"></button>
+            <button type="button" class="sh-btn primary" data-ref="openBtn" data-action="open-composer">
+              <span>Load in Wire Composer</span>
+              <span data-ref="openIcon"></span>
+            </button>
           </div>
           <p class="sh-muted-copy" data-ref="summary"></p>
           <div class="sh-wrap-row" data-ref="metaBadges"></div>

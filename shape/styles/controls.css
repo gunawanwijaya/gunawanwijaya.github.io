@@ -6,15 +6,22 @@
   .sh-badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.2rem 0.55rem;
+    justify-content: center;
+    gap: 0.3rem;
+    min-block-size: 22px;
+    padding: 0.18rem 0.52rem;
     border-radius: 6px;
     font-size: 11.5px;
-    line-height: 1.25;
+    line-height: 1.2;
     font-weight: 700;
     background: var(--sh-panel-alt);
     color: var(--sh-muted);
     border: 1px solid var(--sh-border);
     white-space: nowrap;
+
+    & .sh-icon {
+      --icon-size: 14px;
+    }
 
     &[data-color] {
       color: var(--c-fg);
@@ -39,8 +46,11 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
+    outline: none;
 
+    & .sh-icon { --icon-size: 16px; }
     &:hover { border-color: var(--sh-accent); color: var(--sh-accent); }
+    &:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: 2px; }
     &.primary {
       background: var(--sh-blue);
       border-color: var(--sh-blue);
@@ -52,17 +62,29 @@
     }
   }
 
+  .sh-icon-btn {
+    padding: 0.42rem;
+    aspect-ratio: 1;
+  }
+
   .sh-ref-btn {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    min-block-size: 22px;
     border: 1px solid color-mix(in oklch, var(--sh-indigo) 38%, transparent);
     background: color-mix(in oklch, var(--sh-indigo) 14%, transparent);
     color: var(--sh-indigo);
-    padding: 0.16rem 0.55rem;
+    padding: 0 0.55rem;
     border-radius: 6px;
     font-size: 12px;
-    line-height: 1.25;
+    line-height: 1;
     cursor: pointer;
+    outline: none;
+    & .sh-icon { --icon-size: 13.5px; }
     &:hover { border-color: var(--sh-indigo); }
+    &:focus-visible { outline: 2px solid var(--sh-indigo); outline-offset: 2px; }
   }
 
   .sh-input, .sh-select, .sh-textarea {
@@ -106,8 +128,11 @@
       padding: 0.5rem 0.15rem;
       flex: 1;
       min-inline-size: 0;
+      max-inline-size: 100%;
       cursor: pointer;
       font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
       text-overflow: ellipsis;
     }
     & .sh-select option, & .sh-select optgroup { background: var(--sh-panel); color: var(--sh-text); font-weight: 500; }
@@ -134,22 +159,28 @@
       padding: 0.35rem;
       color: var(--sh-text);
       box-shadow: 0 12px 32px rgb(0 0 0 / 0.34);
+      min-inline-size: anchor-size(width);
+      max-inline-size: min(460px, calc(100vw - 2rem));
     }
     .sh-color-select .sh-select option {
+      display: block;
       border-radius: 6px;
       padding: 0.42rem 0.6rem;
       margin-block: 1px;
       font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       &[data-color]::before {
         content: "";
         display: inline-block;
+        vertical-align: middle;
         inline-size: 8px;
         block-size: 8px;
         border-radius: 999px;
         background: var(--c-fg);
         box-shadow: 0 0 0 2px color-mix(in oklch, var(--c-fg) 26%, transparent);
         margin-inline-end: 0.55rem;
-        flex-shrink: 0;
       }
       &:hover { background: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 14%, var(--sh-panel-alt)); }
       &:checked { background: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 18%, transparent); color: var(--c-fg, var(--sh-text)); font-weight: 700; }
@@ -171,11 +202,18 @@
     line-height: 1.25;
     font-weight: 600;
     cursor: pointer;
+    outline: none;
     &[data-empty="true"] { opacity: 0.45; }
-    &[aria-pressed="true"] {
-      background: var(--sh-accent-soft);
-      color: var(--sh-accent);
-      border-color: color-mix(in oklch, var(--sh-accent) 34%, transparent);
+    &:focus-visible { outline: 2px solid var(--c-fg, var(--sh-accent)); outline-offset: 2px; }
+    &[aria-pressed="true"],
+    &[aria-checked="true"] {
+      background: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 16%, transparent);
+      color: var(--c-fg, var(--sh-accent));
+      border-color: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 42%, transparent);
+    }
+    &:hover:not([aria-checked="true"]):not([aria-pressed="true"]) {
+      border-color: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 45%, var(--sh-border));
+      color: var(--c-fg, var(--sh-text));
     }
   }
 
@@ -205,6 +243,8 @@
       line-height: 1.25;
       font-weight: 600;
       cursor: pointer;
+      outline: none;
+      &:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: 1px; }
       &[aria-checked="true"], &[aria-pressed="true"] { background: var(--sh-panel); color: var(--sh-text); }
     }
   }

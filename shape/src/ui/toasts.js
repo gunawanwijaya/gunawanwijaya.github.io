@@ -5,7 +5,7 @@
 // @ts-check
 
 import { cloneTemplate, wire } from "../core/mount.js";
-import { hydrateIcons } from "../core/svg.js";
+import { hydrateIcons, icon } from "../core/svg.js";
 import { methodColor, statusColor } from "./cards.js";
 
 const MAX_TOASTS = 5;
@@ -102,26 +102,35 @@ export function pushWireToast(dispatchRes, onSelectSnapshot) {
   const warnCount = echo.issues.filter((/** @type {any} */ i) => i.severity === "warn").length;
 
   const statusCode = net ? net.status : (seed.outcomes?.[0]?.code || "200");
-  const timing = net?.intercepted ? ` · ${net.elapsedMs}ms` : " · local";
-  const verdictText = errCount > 0
-    ? `${errCount} ERR${warnCount ? ` · ${warnCount} WARN` : ""}`
-    : warnCount > 0
-      ? `CONFORMANT · ${warnCount} WARN`
-      : "WIRE CONFORMANT";
-
+  const timing = net?.intercepted ? ` \u00b7 ${net.elapsedMs}ms` : "";
   const stamp = new Date().toTimeString().slice(0, 8);
 
   const { fragment, root, refs } = cloneTemplate("tpl-toast", {
     method: isHook ? "HOOK" : seed.method,
     path: seed.path,
-    httpBadge: `HTTP ${statusCode}${timing}`,
-    verdict: verdictText,
-    meta: `${echo.opId} · ${stamp}`
+    httpBadge: `${statusCode}${timing}`,
+    meta: `${echo.opId} \u00b7 ${stamp}`
   });
 
   refs.method.dataset.color = isHook ? "purple" : methodColor(seed.method);
   refs.httpBadge.dataset.color = statusColor(statusCode, Number(statusCode) >= 400);
-  refs.verdict.dataset.color = errCount > 0 ? "red" : warnCount > 0 ? "amber" : "green";
+
+  if (errCount > 0) {
+    refs.verdict.dataset.color = "red";
+    const xSvg = icon("x");
+    if (xSvg) refs.verdict.append(xSvg);
+    refs.verdict.append(document.createTextNode(String(errCount)));
+  } else if (warnCount > 0) {
+    refs.verdict.dataset.color = "amber";
+    const alertSvg = icon("alert");
+    if (alertSvg) refs.verdict.append(alertSvg);
+    refs.verdict.append(document.createTextNode(String(warnCount)));
+  } else {
+    refs.verdict.dataset.color = "green";
+    const okSvg = icon("check", { label: "Conformant" });
+    if (okSvg) refs.verdict.append(okSvg);
+  }
+
   root.dataset.color = errCount > 0 ? "red" : isHook ? "purple" : "blue";
 
   hydrateIcons(fragment);

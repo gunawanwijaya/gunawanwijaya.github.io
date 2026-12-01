@@ -101,7 +101,7 @@
 
   /* Eliminate baseline descender offset on icon slots inside buttons */
   [data-icon],
-  [data-ref="sendIcon"] {
+  [data-ref$="Icon"] {
     display: inline-flex;
     align-items: center;
     justify-content: center;

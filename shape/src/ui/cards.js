@@ -6,6 +6,7 @@
 
 import { highlightJson, renderInlineMarkdown } from "../core/highlight.js";
 import { cloneTemplate, create, wire } from "../core/mount.js";
+import { icon } from "../core/svg.js";
 import { colorForMethod, colorForNodeKind, colorForStatus } from "../ingesters/colors.js";
 
 export { colorForNodeKind as kindColor, colorForMethod as methodColor, colorForStatus as statusColor };
@@ -75,10 +76,13 @@ export function buildNodeCard(node, onJumpNode, meta = {}) {
    * @param {string} label
    */
   const makeJumpBtn = (idx, label) => {
-    const btn = create("button", "sh-ref-btn mono", "\u2197 " + label);
+    const btn = create("button", "sh-ref-btn mono");
     btn.type = "button";
     btn.dataset.action = "jump-node";
     btn.dataset.nodeIdx = String(idx);
+    const arrow = icon("arrow-up-right");
+    if (arrow) btn.append(arrow);
+    btn.append(document.createTextNode(label));
     return btn;
   };
 
@@ -148,28 +152,24 @@ export function buildNodeCard(node, onJumpNode, meta = {}) {
 }
 
 /**
- * Build a collapsible exclusive outcome branch card (`RESPONSE · HTTP 201`, media type, headers, and schema).
+ * Build an exclusive outcome branch card (`HTTP 201`, media type, headers, and schema).
+ * Renders as a collapsible `<details>` accordion by default, or a static `<article>` when `collapsible: false`.
  *
  * @param {any} out
  * @param {(nodeIdx: number) => void} onJumpNode
- * @param {{ groupName: string, open?: boolean, isActiveReply?: boolean }} opts
+ * @param {{ groupName: string, open?: boolean, isActiveReply?: boolean, collapsible?: boolean }} opts
  */
 export function buildOutcomeCard(out, onJumpNode, opts) {
-  const prefix = opts.isActiveReply
-    ? "RESPONSE \u00b7 HTTP " + String(out.code) + " \u00b7 ACTIVE REPLY"
-    : "RESPONSE \u00b7 HTTP " + String(out.code);
-  const card = cloneTemplate("tpl-outcome-card", {
-    codeBadge: prefix,
-    summary: ""
-  });
+  const card = cloneTemplate("tpl-outcome-card", { summary: "" });
+
+  if (opts.isActiveReply) {
+    const chk = icon("check", { label: "Active reply" });
+    if (chk) card.refs.codeBadge.append(chk);
+  }
+  card.refs.codeBadge.append(document.createTextNode("HTTP " + String(out.code)));
 
   if (out.summary && card.refs.summary) {
     card.refs.summary.replaceChildren(renderInlineMarkdown(String(out.summary)));
-  }
-
-  if (card.root instanceof HTMLDetailsElement) {
-    card.root.name = opts.groupName;
-    card.root.open = Boolean(opts.open);
   }
 
   const tone = colorForStatus(out.code, out.isError);
@@ -202,6 +202,24 @@ export function buildOutcomeCard(out, onJumpNode, opts) {
     );
   } else {
     card.refs.schemaSlot.append(create("span", "sh-muted-cell", "Empty response body"));
+  }
+
+  if (opts.collapsible === false && card.root instanceof HTMLDetailsElement) {
+    const article = create("article", card.root.className);
+    article.dataset.static = "true";
+    const sumEl = card.root.querySelector(":scope > summary");
+    if (sumEl) {
+      const head = create("div", sumEl.className);
+      head.append(...sumEl.childNodes);
+      sumEl.replaceWith(head);
+    }
+    article.append(...card.root.childNodes);
+    return article;
+  }
+
+  if (card.root instanceof HTMLDetailsElement) {
+    card.root.name = opts.groupName;
+    card.root.open = Boolean(opts.open);
   }
 
   return card.fragment;

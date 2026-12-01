@@ -53,11 +53,11 @@
         </div>
         <div class="sh-rail-group sh-rail-bottom">
           <button type="button" class="sh-nav-btn" data-action="cycle-split" id="rail-split-btn" title="Switch between H Split and V Split">
-            <span class="sh-nav-icon" id="rail-split-icon" data-icon="split-h"></span>
+            <span class="sh-nav-icon" id="rail-split-icon" data-icon="split-h" data-icon-color="indigo"></span>
             <span class="sh-nav-label" id="rail-split-label">H Split</span>
           </button>
           <button type="button" class="sh-nav-btn" popovertarget="shape-drawer" title="Options &amp; Formation">
-            <span class="sh-nav-icon" data-icon="sliders"></span>
+            <span class="sh-nav-icon" data-icon="sliders" data-icon-color="cyan"></span>
             <span class="sh-nav-label">Options</span>
           </button>
         </div>
@@ -71,11 +71,11 @@
         </div>
         <div class="sh-header-actions">
           <button type="button" class="sh-btn sh-hide-mobile" data-action="cycle-split" id="hdr-split-btn" title="Switch between H Split and V Split">
-            <span id="hdr-split-icon" data-icon="split-h"></span>
+            <span id="hdr-split-icon" data-icon="split-h" data-icon-color="indigo"></span>
             <span id="hdr-split-label">H Split</span>
           </button>
           <button type="button" class="sh-btn" popovertarget="shape-drawer">
-            <span data-icon="sliders"></span>
+            <span data-icon="sliders" data-icon-color="cyan"></span>
             <span>Options</span>
           </button>
         </div>
@@ -89,9 +89,15 @@
     <aside id="shape-drawer" class="sh-drawer" popover="auto" aria-label="Options and Formation">
       <div class="sh-card-head sh-mb-0">
         <strong class="sh-drawer-title">Options &amp; Formation</strong>
-        <button type="button" class="sh-btn" popovertarget="shape-drawer" popovertargetaction="hide">
-          <span data-icon="x"></span>
-          <span>Close</span>
+        <button
+          type="button"
+          class="sh-btn sh-icon-btn"
+          popovertarget="shape-drawer"
+          popovertargetaction="hide"
+          aria-label="Close options"
+          title="Close"
+        >
+          <span data-icon="x" data-icon-color="red"></span>
         </button>
       </div>
 
@@ -124,10 +130,14 @@
         <label class="sh-field-label" for="drawer-url">Load Contract URL or Local JSON / YAML</label>
         <div class="sh-url-row">
           <input id="drawer-url" name="drawer-url" autocomplete="off" type="url" class="sh-input mono" placeholder="https://petstore3.swagger.io/api/v3/openapi.yaml" />
-          <button type="button" class="sh-btn primary" data-action="load-url">Fetch</button>
+          <button type="button" class="sh-btn primary" data-action="load-url">
+            <span data-icon="download"></span>
+            <span>Fetch</span>
+          </button>
         </div>
 
         <label id="drawer-dropzone" class="sh-dropzone" for="drawer-file" tabindex="0">
+          <span data-icon="upload" data-icon-color="blue"></span>
           <strong class="sh-dropzone-title">Drop OpenAPI JSON / YAML here</strong>
           <span class="sh-dropzone-sub">or click to browse local files (first 200 chars peeked before load)</span>
         </label>
@@ -141,12 +151,18 @@
           <pre id="drawer-peek-body" class="sh-peek-body sh-code mono"></pre>
           <div class="sh-peek-actions">
             <button id="drawer-peek-load" type="button" class="sh-btn primary" data-action="load-peeked-file">Load Contract</button>
-            <button type="button" class="sh-btn" data-action="clear-peeked-file">Clear</button>
+            <button type="button" class="sh-btn" data-action="clear-peeked-file" title="Discard selected file">
+              <span data-icon="x" data-icon-color="red"></span>
+              <span>Clear</span>
+            </button>
           </div>
         </div>
 
         <div class="sh-peek-actions sh-apply-btn">
-          <button type="button" class="sh-btn" data-action="clear-cache">Clear OPFS Cache</button>
+          <button type="button" class="sh-btn" data-action="clear-cache">
+            <span data-icon="trash" data-icon-color="red"></span>
+            <span data-ref="clearLabel">Clear OPFS Cache</span>
+          </button>
         </div>
       </div>
 
@@ -155,10 +171,21 @@
         <pre id="drawer-formation" class="sh-editable sh-formation-area mono" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-labelledby="lbl-formation"></pre>
         <div id="drawer-formation-err" class="sh-issue" data-color="red" hidden></div>
         <div class="sh-peek-actions sh-apply-btn">
-          <button type="button" class="sh-btn primary" data-action="apply-formation">Apply Formation Layout</button>
-          <button type="button" class="sh-btn" data-action="reset-formation">Reset Default</button>
+          <button type="button" class="sh-btn primary" data-action="apply-formation">
+            <span data-icon="check"></span>
+            <span>Apply Layout</span>
+          </button>
+          <button type="button" class="sh-btn" data-action="reset-formation" title="Reset formation to preset default">
+            <span data-icon="rotate-ccw" data-icon-color="amber"></span>
+            <span>Reset</span>
+          </button>
         </div>
       </div>
+
+      <footer class="sh-drawer-foot mono">
+        <span>shape@1.0</span>
+        <span id="drawer-build-id" title="Git revision · Bundle SHA-256">__BUILD_STAMP__</span>
+      </footer>
     </aside>
 
     <div id="sh-defs" hidden>

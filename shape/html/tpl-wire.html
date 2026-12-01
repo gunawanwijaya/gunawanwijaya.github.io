@@ -12,7 +12,7 @@
               </div>
               <button type="button" class="sh-btn primary" data-action="dispatch">
                 <span data-ref="sendIcon"></span>
-                <span>Send Over Local Wire</span>
+                <span>Send</span>
               </button>
             </div>
 
@@ -25,14 +25,10 @@
                   <span class="sh-select-caret" data-ref="pickerCaret"></span>
                 </span>
               </label>
-              <label class="sh-label-block">
+              <div class="sh-label-block">
                 <span class="sh-field-label">Intercepted Reply State</span>
-                <span class="sh-color-select" data-ref="outcomeWrap">
-                  <span class="sh-badge mono" data-ref="outcomeBadge"></span>
-                  <select name="intercepted-reply-state" class="sh-select mono" data-ref="outcomePicker"></select>
-                  <span class="sh-select-caret" data-ref="outcomeCaret"></span>
-                </span>
-              </label>
+                <div class="sh-pills" data-ref="outcomeStrip" role="radiogroup" aria-label="Intercepted reply state"></div>
+              </div>
             </div>
 
             <label class="sh-label-block sh-section-gap" data-ref="authWrap" hidden>
@@ -113,11 +109,22 @@
           <article class="sh-card">
             <div class="sh-card-head">
               <div class="sh-card-title">
-                <span class="sh-badge" data-ref="statusBadge"></span>
+                <span class="sh-badge mono" data-ref="statusBadge"></span>
+                <span class="sh-badge mono" data-ref="dirLabel"></span>
                 <span class="mono" data-ref="opId"></span>
                 <span class="sh-badge mono" data-color="blue" data-ref="netBadge" hidden></span>
               </div>
-              <span class="sh-badge mono" data-ref="dirLabel"></span>
+              <button
+                type="button"
+                class="sh-btn primary"
+                data-ref="swReloadBtn"
+                data-action="reload-sw"
+                title="Service Worker bypassed on hard reload — click to reload and attach DevTools Network capture"
+                hidden
+              >
+                <span data-ref="swReloadIcon"></span>
+                <span>Attach SW</span>
+              </button>
             </div>
             <pre class="sh-editable sh-wire-pre mono" data-ref="wireFrame"></pre>
             <div class="sh-wire-pre" data-ref="boundWrap" hidden>

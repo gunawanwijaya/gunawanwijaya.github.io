@@ -11,7 +11,16 @@
     gap: 0.6rem;
   }
 
-  .sh-vtree { flex: 1; overflow-y: auto; position: relative; contain: strict; }
+  .sh-vtree {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    contain: strict;
+    outline: none;
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--sh-accent) 55%, transparent);
+    }
+  }
   .sh-vtree-spacer { position: relative; inline-size: 100%; block-size: 100%; }
 
   .sh-vtree-row {
@@ -132,10 +141,17 @@
   .tok-val    { color: var(--tok-val); }
 
   .sh-issue {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
     padding: 0.55rem 0.75rem;
     border-radius: 8px;
     font-size: 12.5px;
     border: 1px solid transparent;
+    & .sh-icon {
+      --icon-size: 15px;
+      margin-block-start: 2px;
+    }
     &[data-color] {
       color: var(--c-fg);
       background: color-mix(in oklch, var(--c-fg) 14%, transparent);
@@ -143,8 +159,22 @@
     }
   }
 
-  details.sh-outcome > summary { list-style: none; cursor: pointer; margin-block-end: 0; &::-webkit-details-marker { display: none; } }
-  details.sh-outcome[open] > summary { margin-block-end: 0.7rem; }
+  details.sh-outcome > summary {
+    list-style: none;
+    cursor: pointer;
+    margin-block-end: 0;
+    border-radius: 6px;
+    outline: none;
+    &::-webkit-details-marker { display: none; }
+    &:focus-visible {
+      outline: 2px solid var(--sh-accent);
+      outline-offset: 4px;
+    }
+  }
+  details.sh-outcome[open] > summary,
+  .sh-outcome[data-static="true"] > .sh-card-head {
+    margin-block-end: 0.7rem;
+  }
 
   /* Reclaim horizontal space on narrow panes / mobile */
   @container pane (inline-size < 460px) {
