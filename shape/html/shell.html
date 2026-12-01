@@ -144,14 +144,20 @@
             <button type="button" class="sh-btn" data-action="clear-peeked-file">Clear</button>
           </div>
         </div>
+
+        <div class="sh-peek-actions sh-apply-btn">
+          <button type="button" class="sh-btn" data-action="clear-cache">Clear OPFS Cache</button>
+        </div>
       </div>
 
       <div>
-        <label class="sh-field-label" for="drawer-formation">Active .shape.json Formation</label>
-        <pre id="drawer-formation" class="sh-editable sh-formation-area mono" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Active .shape.json Formation"></pre>
-        <button type="button" class="sh-btn sh-apply-btn" data-action="apply-formation">
-          Apply Formation Layout
-        </button>
+        <span class="sh-field-label" id="lbl-formation">Active .shape.json Formation</span>
+        <pre id="drawer-formation" class="sh-editable sh-formation-area mono" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-labelledby="lbl-formation"></pre>
+        <div id="drawer-formation-err" class="sh-issue" data-color="red" hidden></div>
+        <div class="sh-peek-actions sh-apply-btn">
+          <button type="button" class="sh-btn primary" data-action="apply-formation">Apply Formation Layout</button>
+          <button type="button" class="sh-btn" data-action="reset-formation">Reset Default</button>
+        </div>
       </div>
     </aside>
 

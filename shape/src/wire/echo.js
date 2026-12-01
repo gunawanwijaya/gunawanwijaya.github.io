@@ -7,6 +7,24 @@
 import { validateValueAgainstNode } from "./validate.js";
 
 /**
+ * Coerce a raw string value to the scalar type expected by `node`.
+ * @param {any} node
+ * @param {string} raw
+ * @returns {any}
+ */
+function coerceScalar(node, raw) {
+  if (!node) return raw;
+  if (node.name === "integer" || node.name === "number") {
+    const n = Number(raw);
+    return Number.isNaN(n) ? raw : n;
+  }
+  if (node.name === "boolean" || node.name === "bool") {
+    return raw === "true" ? true : raw === "false" ? false : raw;
+  }
+  return raw;
+}
+
+/**
  * Evaluate a synthetic request or webhook draft against its Arena contract operation.
  *
  * @param {any} arena
@@ -46,11 +64,22 @@ export function evaluateSyntheticWire(arena, op, draft) {
 
     /** @type {any} */
     let typedVal = rawVal;
-    if (targetNode && (targetNode.name === "integer" || targetNode.name === "number")) {
-      const n = Number(rawVal);
-      typedVal = Number.isNaN(n) ? rawVal : n;
-    } else if (targetNode && (targetNode.name === "boolean" || targetNode.name === "bool")) {
-      typedVal = rawVal === "true" ? true : rawVal === "false" ? false : rawVal;
+    if (targetNode && targetNode.kind === "array") {
+      const itemNode = targetNode.itemNode !== undefined ? arena.nodes[targetNode.itemNode] : null;
+      if (rawVal.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(rawVal);
+          typedVal = Array.isArray(parsed)
+            ? parsed.map((v) => (typeof v === "string" ? coerceScalar(itemNode, v) : v))
+            : [coerceScalar(itemNode, rawVal)];
+        } catch {
+          typedVal = rawVal.split(",").map((s) => coerceScalar(itemNode, s.trim())).filter((v) => v !== "");
+        }
+      } else {
+        typedVal = rawVal.split(",").map((s) => coerceScalar(itemNode, s.trim())).filter((v) => v !== "");
+      }
+    } else {
+      typedVal = coerceScalar(targetNode, rawVal);
     }
 
     const before = issues.length;
@@ -58,10 +87,21 @@ export function evaluateSyntheticWire(arena, op, draft) {
     const ok = issues.length === before;
     boundEntries.push({ loc: b.in, name: b.name, required: req, value: rawVal, entity: targetNode ? targetNode.name : "scalar", ok });
 
-    if (b.in === "path") resolvedPath = resolvedPath.replace(`{${b.name}}`, encodeURIComponent(rawVal));
-    else if (b.in === "query") queryPairs.push(`${encodeURIComponent(b.name)}=${encodeURIComponent(rawVal)}`);
-    else if (b.in === "header") headers.push(`${b.name}: ${rawVal}`);
-    else if (b.in === "cookie") headers.push(`Cookie: ${b.name}=${rawVal}`);
+    if (b.in === "path") {
+      resolvedPath = resolvedPath.replace(`{${b.name}}`, encodeURIComponent(rawVal));
+    } else if (b.in === "query") {
+      if (Array.isArray(typedVal)) {
+        for (const item of typedVal) {
+          queryPairs.push(`${encodeURIComponent(b.name)}=${encodeURIComponent(String(item))}`);
+        }
+      } else {
+        queryPairs.push(`${encodeURIComponent(b.name)}=${encodeURIComponent(rawVal)}`);
+      }
+    } else if (b.in === "header") {
+      headers.push(`${b.name}: ${rawVal}`);
+    } else if (b.in === "cookie") {
+      headers.push(`Cookie: ${b.name}=${rawVal}`);
+    }
   }
 
   const rawBodyText = (draft.bodyText || "").trim();

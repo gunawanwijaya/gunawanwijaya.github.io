@@ -20,8 +20,9 @@ function fmtMB(bytes) {
  */
 export function createWorkerBridge(workspaceEl, onBeforeLoadingMount) {
   const isBundled = import.meta.url.includes("/dist/");
+  const buildQuery = isBundled ? new URL(import.meta.url).search : "";
   const worker = new Worker(
-    new URL(isBundled ? "./worker.min.js" : "../worker.js", import.meta.url),
+    new URL((isBundled ? "./worker.min.js" : "../worker.js") + buildQuery, import.meta.url),
     { type: "module" }
   );
 

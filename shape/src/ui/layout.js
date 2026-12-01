@@ -19,20 +19,12 @@ export function isSplitNode(spec) {
 }
 
 /**
- * Extract child specs from either `panes: [...]` or legacy `first` / `second`.
+ * Extract child pane specs from a split node's `panes` array.
  * @param {any} spec
  * @returns {any[]}
  */
 export function getSplitChildren(spec) {
-  if (Array.isArray(spec.panes) && spec.panes.length > 0) {
-    return spec.panes;
-  }
-  /** @type {any[]} */
-  const out = [];
-  const ratio = typeof spec.ratio === "number" ? spec.ratio : 50;
-  if (spec.first) out.push({ ...spec.first, size: ratio });
-  if (spec.second) out.push({ ...spec.second, size: 100 - ratio });
-  return out;
+  return Array.isArray(spec?.panes) ? spec.panes : [];
 }
 
 /**
@@ -41,6 +33,7 @@ export function getSplitChildren(spec) {
  *
  * @param {HTMLElement} workspaceEl
  * @param {{
+ *   formationId?: string,
  *   viewDef: any,
  *   views: any[],
  *   activeId: string,
@@ -55,6 +48,7 @@ export function getSplitChildren(spec) {
  */
 export function mountWorkspaceLayout(workspaceEl, opts) {
   const {
+    formationId = "default",
     viewDef,
     views,
     activeId,
@@ -213,7 +207,7 @@ export function mountWorkspaceLayout(workspaceEl, opts) {
         splitGrid,
         handles,
         () => desiredAxis,
-        "shape-tree-" + String(activeId) + "-" + treePath + "-" + desiredAxis,
+        `shape:${formationId}:${activeId}:${treePath}:${desiredAxis}`,
         defaultSizes
       );
       onCleanup(stop);
@@ -246,7 +240,7 @@ export function mountWorkspaceLayout(workspaceEl, opts) {
       workspaceEl.replaceChildren(primaryPane, wsResizer, pairedPane);
       const getAxis = () => (split === "vertical" || isMobile ? "row" : "col");
       onCleanup(
-        attachSplitResizer(workspaceEl, wsResizer, getAxis, "shape-ws-ratio-" + split, split === "vertical" ? 50 : 47)
+        attachSplitResizer(workspaceEl, wsResizer, getAxis, `shape:${formationId}:ws:${split}`, split === "vertical" ? 50 : 47)
       );
     }
   }

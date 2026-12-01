@@ -8,6 +8,7 @@ import { ingestOpenAPI } from "./ingesters/openapi.js";
 import { evaluateSyntheticWire } from "./wire/echo.js";
 import { hydrateNodeView, hydrateOpSeed } from "./worker/hydrate.js";
 import {
+  clearOPFSCache,
   emitProgress,
   fetchTextWithProgress,
   parseContractText,
@@ -101,6 +102,12 @@ self.addEventListener("message", async (ev) => {
   const reply = (result, error = null) => self.postMessage({ id, result, error });
 
   try {
+    if (cmd === "cache.clear") {
+      const cleared = await clearOPFSCache();
+      reply({ cleared });
+      return;
+    }
+
     if (cmd === "load") {
       const label = payload.filename || payload.url || "inline contract";
       let rawText = payload.text || "";

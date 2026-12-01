@@ -57,6 +57,25 @@ export async function readOPFSCache(cacheKey) {
   }
 }
 
+/**
+ * Remove all cached `.spec` entries from OPFS.
+ * @returns {Promise<number>} number of removed entries
+ */
+export async function clearOPFSCache() {
+  let cleared = 0;
+  try {
+    if (!navigator.storage || !navigator.storage.getDirectory) return 0;
+    const root = await navigator.storage.getDirectory();
+    for await (const [name] of /** @type {any} */ (root).entries()) {
+      if (typeof name === "string" && name.endsWith(".spec")) {
+        await root.removeEntry(name);
+        cleared++;
+      }
+    }
+  } catch { /* OPFS optional */ }
+  return cleared;
+}
+
 /** @param {string} url */
 export async function fetchTextWithProgress(url) {
   emitProgress("Connecting…", 0, 0, url);

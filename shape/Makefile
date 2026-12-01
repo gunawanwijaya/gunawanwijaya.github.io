@@ -18,6 +18,7 @@ WORKER_SRCS := src/worker.js $(wildcard src/worker/*.js src/ingesters/*.js src/w
 CSS_SRCS    := shape.css $(wildcard styles/*.css)
 DEF_SRCS    := html/icons.html html/tpl-explorer.html html/tpl-wire.html
 HTML_SRCS   := html/shell.html $(DEF_SRCS)
+DIST_FILES  := $(DIST)/boot.min.js $(DIST)/shape.min.js $(DIST)/worker.min.js $(DIST)/shape.min.css
 
 OS_RAW   := $(shell uname -s)
 ARCH_RAW := $(shell uname -m)
@@ -25,7 +26,7 @@ ES_OS    := $(if $(filter Darwin,$(OS_RAW)),darwin,linux)
 ES_ARCH  := $(if $(filter arm64 aarch64,$(ARCH_RAW)),arm64,x64)
 ES_PKG   := $(ES_OS)-$(ES_ARCH)
 
-.PHONY: all build html watch serve clean distclean
+.PHONY: all build check html watch serve clean distclean
 
 all: build
 
@@ -39,11 +40,21 @@ all: build
 
 html: index.html
 
-index.html: $(HTML_SRCS)
-	@awk '/<!-- @include defs -->/{system("cat $(DEF_SRCS)"); next} 1' html/shell.html > index.html
+index.html: $(HTML_SRCS) $(DIST_FILES)
+	@HASH=$$(cat $(DIST_FILES) | (sha256sum 2>/dev/null || shasum -a 256) | cut -c1-8); \
+	awk '/<!-- @include defs -->/{system("cat $(DEF_SRCS)"); next} 1' html/shell.html \
+	| sed -E "s#(dist/(boot\.min\.js|shape\.min\.js|shape\.min\.css))(\?v=[a-f0-9]+)?#\1?v=$$HASH#g" > index.html.tmp \
+	&& mv index.html.tmp index.html
 
-build: $(ESBUILD_DEP) index.html $(DIST)/boot.min.js $(DIST)/shape.min.js $(DIST)/worker.min.js $(DIST)/shape.min.css
-	@ls -lh index.html $(DIST)/*.min.* $(DIST)/*.map
+build: $(ESBUILD_DEP)$(DIST_FILES) index.html
+	@ls -lh index.html $(DIST)/*
+
+check:
+	@if command -v tsc >/dev/null 2>&1; then \
+		tsc -p jsconfig.json --noEmit; \
+	else \
+		npx -y -p typescript tsc -p jsconfig.json --noEmit; \
+	fi
 
 $(DIST)/boot.min.js: boot.js $(ESBUILD_DEP)
 	@mkdir -p $(DIST)
@@ -61,7 +72,7 @@ $(DIST)/shape.min.css: $(CSS_SRCS)$(ESBUILD_DEP)
 	@mkdir -p $(DIST)
 	@$(ESBUILD) shape.css $(CSS_FLAGS) --outfile=$(DIST)/shape.min.css
 
-watch: $(ESBUILD_DEP) index.html
+watch: $(ESBUILD_DEP) build
 	@mkdir -p $(DIST)
 	@$(ESBUILD) boot.js --target=$(TARGET) --minify --sourcemap=linked --legal-comments=none "--banner:js=$(BANNER)" --outfile=$(DIST)/boot.min.js --watch=forever & \ $(ESBUILD) shape.js $(JS_FLAGS) --outfile=$(DIST)/shape.min.js --watch=forever & \
 	$(ESBUILD) src/worker.js $(JS_FLAGS) --outfile=$(DIST)/worker.min.js --watch=forever & \ $(ESBUILD) shape.css $(CSS_FLAGS) --outfile=$(DIST)/shape.min.css --watch=forever & \

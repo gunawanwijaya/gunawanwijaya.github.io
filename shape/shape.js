@@ -41,6 +41,63 @@ function safeIcon(name, fallback = "tree") {
   return icon(resolved);
 }
 
+/**
+ * @typedef {(pane: HTMLElement, spec: any, api: any) => void} PaneRenderer
+ * @type {Map<string, PaneRenderer>}
+ */
+const paneRegistry = new Map();
+
+/**
+ * Register a declarative leaf pane renderer by `kind`.
+ * @param {string} kind
+ * @param {PaneRenderer} renderer
+ */
+export function registerPane(kind, renderer) {
+  paneRegistry.set(kind, renderer);
+}
+
+/**
+ * Validate a `.shape.json` formation object before applying it.
+ * @param {any} doc
+ * @returns {string | null} error message, or null if valid
+ */
+function validateFormation(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+    return "Formation root must be a JSON object.";
+  }
+  if (!Array.isArray(doc.views) || doc.views.length === 0) {
+    return 'Formation must define a non-empty "views" array.';
+  }
+  const ids = new Set();
+  for (const v of doc.views) {
+    if (!v || typeof v !== "object" || !v.id || !v.kind) {
+      return 'Every view must include "id" and "kind".';
+    }
+    if (ids.has(v.id)) return `Duplicate view id "${v.id}".`;
+    ids.add(v.id);
+    if (isSplitNode(v) && (!Array.isArray(v.panes) || v.panes.length === 0)) {
+      return `Split view "${v.id}" must define a non-empty "panes" array.`;
+    }
+  }
+  return null;
+}
+
+registerPane("arena-explorer", (pane, spec, api) => {
+  api.explorerTargets.push({ pane, spec });
+  api.mountLeafExplorer(pane, spec);
+});
+
+registerPane("wire-composer", (pane, spec, api) => {
+  const mode = spec.direction === "webhook" || spec.direction === "request" ? spec.direction : "auto";
+  api.composerTargets.push({ pane, mode });
+  api.mountLeafComposer(pane, mode);
+});
+
+registerPane("echo-outcomes", (pane, _spec, api) => {
+  api.echoTargets.push(pane);
+  mountEchoOutcomesView(pane, lastDispatchSig(), api.jumpToNode);
+});
+
 const mobileMQ = window.matchMedia("(max-width: 780px)");
 const isMobileSig = signal(mobileMQ.matches);
 
@@ -51,11 +108,12 @@ const splitModeSig = signal(normalizeSplit(localStorage.getItem("shape-split")))
 const railStateSig = signal(localStorage.getItem("shape-rail") || "collapsed");
 const lastDispatchSig = signal(/** @type {any} */ (null));
 
+/** @type {{ group: string, query: string, selectedKey: string, initialInspect: { refKind: string, refIdx: number } | null }} */
 const explorerCtx = {
   group: "all",
   query: "",
   selectedKey: "",
-  initialInspect: /** @type {{ refKind: string, refIdx: number } | null} */ (null)
+  initialInspect: null
 };
 
 /** @type {"request" | "webhook"} */
@@ -64,6 +122,8 @@ let reqIdx = 0;
 let whIdx = 0;
 let dispatchedOnce = false;
 let mobileTabIdx = 0;
+/** @type {any} */
+let defaultFormation = null;
 /** @type {Array<() => void>} */
 let workspaceCleanups = [];
 
@@ -309,6 +369,7 @@ function renderWorkspace() {
   };
 
   const layout = mountWorkspaceLayout(workspaceEl, {
+    formationId: String(formation.id || "default"),
     viewDef,
     views,
     activeId,
@@ -319,16 +380,20 @@ function renderWorkspace() {
     onCleanup: (fn) => workspaceCleanups.push(fn),
     mountLeaf: (spec) => {
       const pane = create("section", "sh-pane");
-      if (spec.kind === "arena-explorer") {
-        explorerTargets.push({ pane, spec });
-        mountLeafExplorer(pane, spec);
-      } else if (spec.kind === "wire-composer") {
-        const mode = spec.direction === "webhook" || spec.direction === "request" ? spec.direction : "auto";
-        composerTargets.push({ pane, mode });
-        mountLeafComposer(pane, mode);
-      } else if (spec.kind === "echo-outcomes") {
-        echoTargets.push(pane);
-        mountEchoOutcomesView(pane, lastDispatchSig(), jumpToNode);
+      const renderer = paneRegistry.get(String(spec.kind || ""));
+      if (renderer) {
+        renderer(pane, spec, {
+          explorerTargets,
+          composerTargets,
+          echoTargets,
+          mountLeafExplorer,
+          mountLeafComposer,
+          jumpToNode
+        });
+      } else {
+        const msg = create("div", "sh-scroll");
+        msg.append(create("article", "sh-card", `Unknown pane kind: "${String(spec.kind || "")}"`));
+        pane.append(msg);
       }
       return pane;
     }
@@ -452,11 +517,21 @@ wire(document.body, {
   },
   "load-peeked-file": () => intake.commitPendingFile(),
   "clear-peeked-file": () => intake.clearPeek(),
+  "clear-cache": async (_ev, btn) => {
+    const { cleared } = await rpc("cache.clear");
+    const prev = btn.textContent;
+    btn.textContent = cleared > 0 ? `Cleared ${cleared} cached ${cleared === 1 ? "spec" : "specs"}` : "Cache already empty";
+    setTimeout(() => { btn.textContent = prev; }, 1800);
+  },
   "apply-formation": () => {
-    const area = /** @type {HTMLTextAreaElement | null} */ (document.getElementById("drawer-formation"));
+    const area = document.getElementById("drawer-formation");
+    const errEl = document.getElementById("drawer-formation-err");
     if (!area) return;
     try {
       const next = JSON.parse(area.textContent || "");
+      const errMsg = validateFormation(next);
+      if (errMsg) throw new Error(errMsg);
+      if (errEl) errEl.hidden = true;
       formationSig.set(next);
       const validIds = new Set((next.views || []).map((/** @type {any} */ v) => v.id));
       if (!validIds.has(activeViewSig())) {
@@ -466,8 +541,26 @@ wire(document.body, {
       renderWorkspace();
       hideDrawer();
     } catch (err) {
-      alert("Invalid .shape.json: " + (err instanceof Error ? err.message : String(err)));
+      if (errEl) {
+        errEl.textContent = "Invalid .shape.json: " + (err instanceof Error ? err.message : String(err));
+        errEl.hidden = false;
+      }
     }
+  },
+  "reset-formation": () => {
+    if (!defaultFormation) return;
+    const next = structuredClone(defaultFormation);
+    const area = document.getElementById("drawer-formation");
+    const errEl = document.getElementById("drawer-formation-err");
+    if (errEl) errEl.hidden = true;
+    if (area) {
+      area.textContent = JSON.stringify(next, null, 2);
+      attachJsonHighlight(area);
+    }
+    formationSig.set(next);
+    activeViewSig.set(next.shell?.defaultView || next.views?.[0]?.id || "workbench");
+    renderNavRail();
+    renderWorkspace();
   }
 });
 
@@ -492,10 +585,11 @@ mobileMQ.addEventListener("change", (e) => {
   const sUrl = params.get("src") || appEl?.dataset.src || "./presets/sample-openapi.json";
 
   const formation = await (await fetch(fUrl)).json();
+  defaultFormation = structuredClone(formation);
   formationSig.set(formation);
   activeViewSig.set(formation.shell?.defaultView || "workbench");
 
-  const formationArea = /** @type {HTMLTextAreaElement | null} */ (document.getElementById("drawer-formation"));
+  const formationArea = document.getElementById("drawer-formation");
   if (formationArea) {
     formationArea.textContent = JSON.stringify(formation, null, 2);
     attachJsonHighlight(formationArea);
