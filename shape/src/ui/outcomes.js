@@ -4,6 +4,7 @@
  */
 // @ts-check
 
+import { highlightHttp } from "../core/highlight.js";
 import { cloneTemplate, create, mount } from "../core/mount.js";
 import { applyReqPrefix, buildOutcomeCard } from "./cards.js";
 
@@ -38,12 +39,13 @@ export function mountEchoOutcomesView(container, dispatchState, onJumpNode) {
       statusBadge: errCount ? String(errCount) + " CONTRACT ERRORS" : "WIRE CONFORMANT",
       opId: echo.opId,
       dirLabel: String(echo.direction).toUpperCase() + " ECHO",
-      wireFrame: echo.wireFrame,
       matrixHeader: "Exclusive Outcome State Matrix (1 of " + String(seed.outcomes.length) + " returned per call)"
     }
   });
   view.refs.statusBadge.dataset.color = errCount ? "red" : "green";
   view.refs.dirLabel.dataset.color = isHook ? "purple" : "indigo";
+  view.refs.wireFrame.classList.add("sh-code");
+  view.refs.wireFrame.replaceChildren(highlightHttp(String(echo.wireFrame || "")));
 
   if (net) {
     view.refs.netBadge.textContent = net.intercepted

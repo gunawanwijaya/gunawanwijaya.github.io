@@ -32,6 +32,18 @@
     --sh-accent:      var(--sh-blue);
     --sh-accent-soft: color-mix(in oklch, var(--sh-blue) 15%, transparent);
 
+    /* LSP semantic token palette (auto light/dark) */
+    --tok-key:        light-dark(#0550ae, #79c0ff);
+    --tok-str:        light-dark(#116329, #a5d6ff);
+    --tok-num:        light-dark(#953800, #ffa657);
+    --tok-bool:       light-dark(#8250df, #d2a8ff);
+    --tok-null:       light-dark(#cf222e, #ff7b72);
+    --tok-punct:      light-dark(#6e7781, #8b949e);
+    --tok-method:     light-dark(#8250df, #d2a8ff);
+    --tok-url:        light-dark(#0a3069, #7ee787);
+    --tok-proto:      light-dark(#57606a, #8b949e);
+    --tok-val:        light-dark(#24292f, #c9d1d9);
+
     --sh-row-h:       44px;
     --sh-pad:         1.35rem;
     --sh-gap:         1.15rem;

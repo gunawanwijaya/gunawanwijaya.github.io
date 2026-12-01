@@ -36,6 +36,28 @@
 
   .sh-vtree-label { overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 
+  .sh-vtree-empty {
+    padding: 1.5rem 1rem;
+    text-align: center;
+    color: var(--sh-muted);
+    font-size: 13px;
+  }
+
+  .sh-md-link {
+    color: var(--sh-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    &:hover { opacity: 0.85; }
+  }
+
+  .sh-md-code {
+    background: var(--sh-panel-alt);
+    border: 1px solid var(--sh-border);
+    border-radius: 5px;
+    padding: 0.06rem 0.32rem;
+    font-size: 0.88em;
+  }
+
   .sh-card {
     background: var(--sh-panel);
     border: 1px solid var(--sh-border);
@@ -76,6 +98,39 @@
     &:focus { border-color: var(--sh-accent); }
   }
 
+  /* Read-only JSON & HTTP code blocks: preserve indentation, scroll horizontally */
+  .sh-card pre:not([contenteditable]),
+  .sh-wire-pre,
+  .sh-code {
+    white-space: pre;
+    word-break: normal;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    tab-size: 2;
+    max-inline-size: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* CSS Custom Highlight API tokens (zero-DOM-mutation live editors) */
+  ::highlight(sh-tok-key)   { color: var(--tok-key); }
+  ::highlight(sh-tok-str)   { color: var(--tok-str); }
+  ::highlight(sh-tok-num)   { color: var(--tok-num); }
+  ::highlight(sh-tok-bool)  { color: var(--tok-bool); }
+  ::highlight(sh-tok-null)  { color: var(--tok-null); }
+  ::highlight(sh-tok-punct) { color: var(--tok-punct); }
+
+  /* LSP semantic syntax tokens */
+  .tok-key    { color: var(--tok-key); }
+  .tok-str    { color: var(--tok-str); }
+  .tok-num    { color: var(--tok-num); }
+  .tok-bool   { color: var(--tok-bool); font-weight: 600; }
+  .tok-null   { color: var(--tok-null); font-style: italic; }
+  .tok-punct  { color: var(--tok-punct); }
+  .tok-method { color: var(--tok-method); font-weight: 700; }
+  .tok-url    { color: var(--tok-url); }
+  .tok-proto  { color: var(--tok-proto); }
+  .tok-val    { color: var(--tok-val); }
+
   .sh-issue {
     padding: 0.55rem 0.75rem;
     border-radius: 8px;
@@ -90,4 +145,30 @@
 
   details.sh-outcome > summary { list-style: none; cursor: pointer; margin-block-end: 0; &::-webkit-details-marker { display: none; } }
   details.sh-outcome[open] > summary { margin-block-end: 0.7rem; }
+
+  /* Reclaim horizontal space on narrow panes / mobile */
+  @container pane (inline-size < 460px) {
+    .sh-search-box {
+      padding: 0.6rem 0.65rem;
+      gap: 0.45rem;
+    }
+
+    .sh-vtree-row {
+      padding-inline: 0.65rem;
+      gap: 0.5rem;
+    }
+
+    .sh-card {
+      padding: 0.65rem;
+      border-radius: 9px;
+    }
+
+    .sh-editable,
+    .sh-card pre,
+    .sh-code {
+      padding: 0.6rem 0.7rem;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
 }

@@ -159,6 +159,9 @@
   .sh-pills { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .sh-pill {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     border: 1px solid var(--sh-border);
     background: transparent;
     color: var(--sh-muted);
@@ -168,11 +171,17 @@
     line-height: 1.25;
     font-weight: 600;
     cursor: pointer;
+    &[data-empty="true"] { opacity: 0.45; }
     &[aria-pressed="true"] {
       background: var(--sh-accent-soft);
       color: var(--sh-accent);
       border-color: color-mix(in oklch, var(--sh-accent) 34%, transparent);
     }
+  }
+
+  .sh-pill-count {
+    font-size: 10.5px;
+    opacity: 0.72;
   }
 
   .sh-seg {

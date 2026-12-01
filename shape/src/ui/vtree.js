@@ -4,9 +4,17 @@
  */
 // @ts-check
 
-import { cloneTemplate } from "../core/mount.js";
+import { cloneTemplate, create } from "../core/mount.js";
 
 const POOL_SIZE = 56;
+
+const EMPTY_GROUP_COPY = /** @type {Record<string, string>} */ ({
+  auth: "No securitySchemes defined in this contract.",
+  webhooks: "No webhooks defined in this contract.",
+  endpoints: "No servers defined in this contract.",
+  operations: "No operations defined in this contract.",
+  schemas: "No named schemas defined in this contract."
+});
 
 /**
  * Virtualized row pool backed by Worker `explorer.query` windowing.
@@ -20,6 +28,10 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
   /** @type {any[]} */
   let cachedRows = [];
   let inflight = false;
+
+  const emptyEl = create("div", "sh-vtree-empty");
+  emptyEl.hidden = true;
+  viewportEl.append(emptyEl);
 
   const pool = Array.from({ length: POOL_SIZE }, (_, slot) => {
     const r = cloneTemplate("tpl-vtree-row");
@@ -70,8 +82,20 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
     inflight = false;
     cachedOffset = res.offset;
     cachedRows = res.rows;
-    const totalPx = Math.max(res.total * rowH, 1);
-    spacerEl.animate([{ height: String(totalPx) + "px" }], { duration: 0, fill: "forwards" });
+
+    if (res.total === 0) {
+      const q = String(ctx.query || "").trim();
+      emptyEl.textContent = q
+        ? `No matches for "${q}"`
+        : EMPTY_GROUP_COPY[ctx.group] || "No items in this view.";
+      spacerEl.hidden = true;
+      emptyEl.hidden = false;
+    } else {
+      spacerEl.hidden = false;
+      emptyEl.hidden = true;
+      const totalPx = Math.max(res.total * rowH, 1);
+      spacerEl.animate([{ height: String(totalPx) + "px" }], { duration: 0, fill: "forwards" });
+    }
     paintPool();
   }
 

@@ -4,6 +4,7 @@
  */
 // @ts-check
 
+import { attachJsonHighlight } from "../core/highlight.js";
 import { cloneTemplate, create, mount } from "../core/mount.js";
 import { icon } from "../core/svg.js";
 import { applyReqPrefix, methodColor, statusColor } from "./cards.js";
@@ -203,8 +204,14 @@ export async function mountComposerView(container, ctx) {
   if (seed.bodyMeta) {
     view.refs.payloadLabel.textContent = "Plaintext Payload (" + String(seed.bodyMeta.mediaType) + ")";
     applyReqPrefix(view.refs.payloadReq, Boolean(seed.bodyMeta.required));
-    view.refs.payloadEditor.textContent = seed.bodySeed;
+    const editor = view.refs.payloadEditor;
+    editor.setAttribute("contenteditable", "plaintext-only");
+    editor.setAttribute("spellcheck", "false");
+    editor.textContent = seed.bodySeed;
     view.refs.payloadWrap.hidden = false;
+    if (/json/i.test(String(seed.bodyMeta.mediaType || ""))) {
+      attachJsonHighlight(editor);
+    }
   }
 
   if (!ctx.hasDispatchedOnce) {

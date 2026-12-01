@@ -15,6 +15,11 @@ import {
   writeOPFSCache
 } from "./worker/io.js";
 
+const BADGE_TOKENS = new Set([
+  "get", "post", "put", "patch", "delete", "head", "options", "trace", "query",
+  "hook", "struct", "enum", "union", "auth", "srv"
+]);
+
 /** @type {any} */
 let arena = null;
 /** @type {any[]} */
@@ -27,12 +32,64 @@ function rebuildFilter() {
     filteredRows = [];
     return;
   }
-  const q = activeQuery.trim().toLowerCase();
-  filteredRows = arena.explorerRows.filter((/** @type {any} */ r) => {
-    if (activeGroup !== "all" && r.group !== activeGroup) return false;
-    if (!q) return true;
-    return r.label.toLowerCase().includes(q) || (r.sub && r.sub.toLowerCase().includes(q));
-  });
+
+  const base = activeGroup === "all"
+    ? arena.explorerRows
+    : arena.explorerRows.filter((/** @type {any} */ r) => r.group === activeGroup);
+
+  const tokens = activeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) {
+    filteredRows = base;
+    return;
+  }
+
+  // Leading verb/kind token + extra terms (e.g. "get /orgs", "post orders") filters badge strictly
+  if (tokens.length > 1 && BADGE_TOKENS.has(tokens[0])) {
+    const [badgeTok, ...rest] = tokens;
+    filteredRows = base.filter((/** @type {any} */ r) => {
+      if (String(r.badge || "").toLowerCase() !== badgeTok) return false;
+      const lbl = String(r.label || "").toLowerCase();
+      const sub = String(r.sub || "").toLowerCase();
+      return rest.every((t) => lbl.includes(t) || sub.includes(t));
+    });
+    return;
+  }
+
+  /** @type {Array<{ row: any, score: number }>} */
+  const scored = [];
+  const singleBadge = tokens.length === 1 && BADGE_TOKENS.has(tokens[0]) ? tokens[0] : "";
+
+  for (const r of base) {
+    const badge = String(r.badge || "").toLowerCase();
+    const lbl = String(r.label || "").toLowerCase();
+    const sub = String(r.sub || "").toLowerCase();
+
+    let ok = true;
+    let score = 0;
+
+    for (const t of tokens) {
+      if (badge === t) {
+        score += 4;
+      } else if (lbl.startsWith(t)) {
+        score += 3;
+      } else if (lbl.includes(t)) {
+        score += 2;
+      } else if (sub.includes(t)) {
+        score += 1;
+      } else {
+        ok = false;
+        break;
+      }
+    }
+
+    if (ok) {
+      if (singleBadge && badge === singleBadge) score += 10;
+      scored.push({ row: r, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  filteredRows = scored.map((s) => s.row);
 }
 
 self.addEventListener("message", async (ev) => {

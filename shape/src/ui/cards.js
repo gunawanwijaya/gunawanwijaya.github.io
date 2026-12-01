@@ -4,6 +4,7 @@
  */
 // @ts-check
 
+import { highlightJson, renderInlineMarkdown } from "../core/highlight.js";
 import { cloneTemplate, create, wire } from "../core/mount.js";
 import { colorForMethod, colorForNodeKind, colorForStatus } from "../ingesters/colors.js";
 
@@ -61,7 +62,7 @@ export function buildNodeCard(node, onJumpNode, meta = {}) {
   }
 
   if (node.summary) {
-    refs.summary.textContent = node.summary;
+    refs.summary.replaceChildren(renderInlineMarkdown(String(node.summary)));
     refs.summary.hidden = false;
   }
 
@@ -82,10 +83,12 @@ export function buildNodeCard(node, onJumpNode, meta = {}) {
   };
 
   if (node.kind === "struct" && node.fields.length > 0) {
+    const hasNotes = node.fields.some((/** @type {any} */ f) => Boolean(f.summary && String(f.summary).trim()));
     const table = create("table", "sh-table");
     const thead = create("thead");
     const headTr = create("tr");
-    for (const col of ["Field", "Type", "Notes"]) {
+    const cols = hasNotes ? ["Field", "Type", "Notes"] : ["Field", "Type"];
+    for (const col of cols) {
       const th = create("th", "", col);
       th.scope = "col";
       headTr.append(th);
@@ -94,13 +97,20 @@ export function buildNodeCard(node, onJumpNode, meta = {}) {
 
     const tbody = create("tbody");
     for (const f of node.fields) {
-      const row = cloneTemplate("tpl-field-row", { name: f.name, notes: f.summary || "" });
+      const row = cloneTemplate("tpl-field-row", { name: f.name, notes: "" });
       applyReqPrefix(row.refs.reqBadge, Boolean(f.required));
 
       if (f.targetKind === "scalar") {
         row.refs.typeCell.append(create("span", "mono", f.targetName));
       } else {
         row.refs.typeCell.append(makeJumpBtn(f.targetIdx, f.targetName));
+      }
+
+      const notesCell = row.refs.notes instanceof HTMLTableCellElement ? row.refs.notes : row.refs.notes?.closest("td");
+      if (!hasNotes) {
+        notesCell?.remove();
+      } else if (f.summary && row.refs.notes) {
+        row.refs.notes.replaceChildren(renderInlineMarkdown(String(f.summary)));
       }
       tbody.append(row.fragment);
     }
@@ -125,7 +135,8 @@ export function buildNodeCard(node, onJumpNode, meta = {}) {
   }
 
   if (node.sample !== undefined) {
-    refs.sample.textContent = JSON.stringify(node.sample, null, 2);
+    refs.sample.classList.add("sh-code");
+    refs.sample.replaceChildren(highlightJson(JSON.stringify(node.sample, null, 2)));
     refs.sampleWrap.hidden = false;
   }
 
@@ -149,8 +160,12 @@ export function buildOutcomeCard(out, onJumpNode, opts) {
     : "RESPONSE \u00b7 HTTP " + String(out.code);
   const card = cloneTemplate("tpl-outcome-card", {
     codeBadge: prefix,
-    summary: out.summary || ""
+    summary: ""
   });
+
+  if (out.summary && card.refs.summary) {
+    card.refs.summary.replaceChildren(renderInlineMarkdown(String(out.summary)));
+  }
 
   if (card.root instanceof HTMLDetailsElement) {
     card.root.name = opts.groupName;

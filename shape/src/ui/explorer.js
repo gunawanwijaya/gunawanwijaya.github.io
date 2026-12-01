@@ -4,12 +4,22 @@
  */
 // @ts-check
 
+import { highlightJson, renderInlineMarkdown } from "../core/highlight.js";
 import { cloneTemplate, create, mount, wire } from "../core/mount.js";
 import { buildNodeCard, buildOutcomeCard, methodColor } from "./cards.js";
 import { attachSplitResizer } from "./resizer.js";
 import { createVirtualTree } from "./vtree.js";
 
 let explorerInstanceSeq = 0;
+
+/**
+ * @param {number} n
+ * @param {string} singular
+ * @param {string} [plural]
+ */
+function pluralize(n, singular, plural = singular + "s") {
+  return String(n) + " " + (n === 1 ? singular : plural);
+}
 
 /**
  * @param {Element} container
@@ -44,13 +54,21 @@ export function mountExplorerView(container, ctx) {
   const searchInput = /** @type {HTMLInputElement} */ (view.refs.search);
   searchInput.value = ctx.query || "";
 
+  const counts = ctx.counts || {};
   const groups = ["all", ...(ctx.groups || ["endpoints", "operations", "webhooks", "schemas", "auth"])];
   for (const g of groups) {
-    const pill = create("button", "sh-pill", g);
+    const pill = create("button", "sh-pill");
     pill.type = "button";
     pill.dataset.action = "filter-group";
     pill.dataset.group = g;
     pill.setAttribute("aria-pressed", String(ctx.group === g));
+    pill.append(document.createTextNode(g));
+
+    if (g !== "all" && typeof counts[g] === "number") {
+      const n = counts[g];
+      if (n === 0) pill.dataset.empty = "true";
+      pill.append(create("span", "sh-pill-count mono", String(n)));
+    }
     view.refs.pills.append(pill);
   }
 
@@ -83,16 +101,19 @@ export function mountExplorerView(container, ctx) {
         method: op.method,
         path: op.path,
         opId: op.id,
-        summary: op.summary || "",
+        summary: "",
         openBtn: "Load in Wire Composer \u2192"
       });
+      if (op.summary && summary.refs.summary) {
+        summary.refs.summary.replaceChildren(renderInlineMarkdown(String(op.summary)));
+      }
       summary.refs.method.dataset.color = isHook ? "purple" : methodColor(op.method);
 
-      const bindChip = create("span", "sh-badge", String(op.bindings.length) + " bindings");
+      const bindChip = create("span", "sh-badge", pluralize(op.bindings.length, "binding"));
       bindChip.dataset.color = "cyan";
       const bodyChip = create("span", "sh-badge", op.bodyMeta ? op.bodyMeta.mediaType : "no body");
       if (op.bodyMeta) bodyChip.dataset.color = "amber";
-      const outChip = create("span", "sh-badge", String(op.outcomes.length) + " exclusive outcomes");
+      const outChip = create("span", "sh-badge", pluralize(op.outcomes.length, "exclusive outcome"));
       outChip.dataset.color = "teal";
 
       summary.refs.metaBadges.append(bindChip, bodyChip, outChip);
@@ -132,7 +153,9 @@ export function mountExplorerView(container, ctx) {
       }
     } else {
       const card = create("article", "sh-card");
-      card.append(create("pre", "sh-editable mono", JSON.stringify(res.data, null, 2)));
+      const pre = create("pre", "sh-editable sh-code mono");
+      pre.replaceChildren(highlightJson(JSON.stringify(res.data, null, 2)));
+      card.append(pre);
       nodes.push(card);
     }
 

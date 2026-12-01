@@ -58,8 +58,10 @@
     inline-size: 100%;
     min-inline-size: 100%;
     max-inline-size: 100%;
-    min-block-size: 180px;
-    max-block-size: 55dvh;
+    block-size: 180px;
+    min-block-size: 120px;
+    max-block-size: 38dvh;
+    overflow: auto;
     resize: vertical;
   }
 
