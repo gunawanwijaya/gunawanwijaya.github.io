@@ -42,6 +42,7 @@ export function createSchemaArena(doc) {
       name,
       kind,
       summary: "",
+      deprecated: false,
       facets: [],
       fields: [],
       variants: [],
@@ -82,6 +83,7 @@ export function createSchemaArena(doc) {
       : allocNode(null, fallbackName, "struct");
     const node = nodes[idx];
     node.summary = s.description || s.summary || "";
+    if (s.deprecated) node.deprecated = true;
 
     let rawType = s.type;
     let nullable = Boolean(s.nullable);
@@ -95,6 +97,13 @@ export function createSchemaArena(doc) {
     if (s.example !== undefined) node.facets.push({ k: "example", v: JSON.stringify(s.example) });
     if (s.const !== undefined) node.facets.push({ k: "const", v: JSON.stringify(s.const) });
     if (nullable) node.facets.push({ k: "nullable", v: "true" });
+    if (s.deprecated) node.facets.push({ k: "deprecated", v: "true" });
+    if (s.minimum !== undefined) node.facets.push({ k: "minimum", v: String(s.minimum) });
+    if (s.maximum !== undefined) node.facets.push({ k: "maximum", v: String(s.maximum) });
+    if (s.minLength !== undefined) node.facets.push({ k: "minLength", v: String(s.minLength) });
+    if (s.maxLength !== undefined) node.facets.push({ k: "maxLength", v: String(s.maxLength) });
+    if (s.minItems !== undefined) node.facets.push({ k: "minItems", v: String(s.minItems) });
+    if (s.maxItems !== undefined) node.facets.push({ k: "maxItems", v: String(s.maxItems) });
 
     const unionList = s.oneOf || s.anyOf;
     if (Array.isArray(unionList) && unionList.length > 0) {
@@ -154,6 +163,7 @@ export function createSchemaArena(doc) {
         return {
           name: fname,
           required: reqSet.has(fname),
+          deprecated: Boolean(fSchema.deprecated),
           node: lowerSchema(fSchema, fname, null),
           summary: fSchema.description || ""
         };

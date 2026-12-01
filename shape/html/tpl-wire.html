@@ -46,10 +46,12 @@
               </span>
             </span>
             <input
-              spellcheck="false" autocorrect="off" autocapitalize="off"
               type="text"
               name="auth-credential"
               autocomplete="off"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="off"
               class="sh-input mono"
               data-ref="authInput"
               value="eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.sandbox"
@@ -76,6 +78,8 @@
               aria-label="Request wire payload editor"
               contenteditable="plaintext-only"
               spellcheck="false"
+              autocorrect="off"
+              autocapitalize="off"
               data-ref="payloadEditor"
             ></div>
           </div>
@@ -93,8 +97,15 @@
             <span class="sh-prop-type mono" data-ref="type"></span>
           </span>
           <input
-            spellcheck="false" autocorrect="off" autocapitalize="off"
-            type="text" name="binding-param" autocomplete="off" class="sh-input mono" data-ref="input" />
+            type="text"
+            name="binding-param"
+            autocomplete="off"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            class="sh-input mono"
+            data-ref="input"
+          />
         </label>
       </template>
 
@@ -105,19 +116,7 @@
               <span class="sh-badge mono" data-ref="statusBadge"></span>
               <span class="sh-badge mono" data-ref="dirLabel"></span>
               <span class="mono" data-ref="opId"></span>
-              <span class="sh-badge mono" data-color="blue" data-ref="netBadge" hidden></span>
             </div>
-            <button
-              type="button"
-              class="sh-btn primary"
-              data-ref="swReloadBtn"
-              data-action="reload-sw"
-              title="Service Worker bypassed on hard reload — click to reload and attach DevTools Network capture"
-              hidden
-            >
-              <span data-ref="swReloadIcon"></span>
-              <span>Attach SW</span>
-            </button>
           </div>
           <div class="sh-issues-stack" data-ref="issuesWrap" hidden></div>
           <pre class="sh-editable sh-wire-pre sh-wire-fill sh-code mono" data-ref="wireFrame"></pre>

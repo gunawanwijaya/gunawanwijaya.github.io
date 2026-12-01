@@ -20,7 +20,7 @@ export function mountEchoOutcomesView(container, dispatchState, _onJumpNode) {
     return;
   }
 
-  const { echo, net } = dispatchState;
+  const { echo } = dispatchState;
   const issues = Array.isArray(echo.issues) ? echo.issues : [];
   const errCount = issues.filter((/** @type {any} */ i) => i.severity === "err").length;
   const warnCount = issues.filter((/** @type {any} */ i) => i.severity === "warn").length;
@@ -29,9 +29,6 @@ export function mountEchoOutcomesView(container, dispatchState, _onJumpNode) {
   const view = mount("tpl-echo-view", container, {
     fields: {
       opId: echo.opId
-    },
-    handlers: {
-      "reload-sw": () => location.reload()
     }
   });
 
@@ -61,21 +58,6 @@ export function mountEchoOutcomesView(container, dispatchState, _onJumpNode) {
   const dirSvg = icon(isHook ? "bolt" : "send");
   if (dirSvg) dirLabel.append(dirSvg);
   dirLabel.append(document.createTextNode(isHook ? "HOOK" : "REQ"));
-
-  if (net) {
-    if (net.intercepted) {
-      const boltSvg = icon("bolt");
-      if (boltSvg) view.refs.netBadge.append(boltSvg);
-      view.refs.netBadge.append(document.createTextNode(`${net.status} \u00b7 ${net.elapsedMs}ms`));
-      view.refs.netBadge.title = `Service Worker intercepted HTTP ${net.status} in ${net.elapsedMs}ms`;
-      view.refs.netBadge.dataset.color = "blue";
-      view.refs.netBadge.hidden = false;
-    } else if (view.refs.swReloadBtn) {
-      const refSvg = icon("refresh");
-      if (refSvg && view.refs.swReloadIcon) view.refs.swReloadIcon.replaceChildren(refSvg);
-      view.refs.swReloadBtn.hidden = false;
-    }
-  }
 
   if (issues.length > 0) {
     for (const iss of issues) {
