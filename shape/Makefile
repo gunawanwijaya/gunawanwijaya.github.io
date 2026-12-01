@@ -26,7 +26,7 @@ ES_OS    := $(if $(filter Darwin,$(OS_RAW)),darwin,linux)
 ES_ARCH  := $(if $(filter arm64 aarch64,$(ARCH_RAW)),arm64,x64)
 ES_PKG   := $(ES_OS)-$(ES_ARCH)
 
-.PHONY: all build check html watch serve clean distclean
+.PHONY: all build check test probe html watch serve clean distclean
 
 all: build
 
@@ -59,6 +59,12 @@ check:
 	else \
 		npx -y -p typescript tsc -p jsconfig.json --noEmit; \
 	fi
+
+test:
+	@node --test tests/*.test.mjs
+
+probe: build
+	@node ../.github/scripts/probe-shape.mjs
 
 $(DIST)/boot.min.js: boot.js $(ESBUILD_DEP)
 	@mkdir -p $(DIST)
