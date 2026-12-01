@@ -145,9 +145,14 @@ async function run() {
     console.log(`Captured ${OUT} (${WIDTH}x${HEIGHT}, zoom=${ZOOM})`);
     ws.close();
   } finally {
-    chrome.kill("SIGTERM");
+    if (chrome.exitCode === null) {
+      const exited = new Promise((r) => chrome.once("exit", r));
+      chrome.kill("SIGTERM");
+      await Promise.race([exited, new Promise((r) => setTimeout(r, 2000))]);
+      if (chrome.exitCode === null) chrome.kill("SIGKILL");
+    }
     server.close();
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
   }
 }
 
