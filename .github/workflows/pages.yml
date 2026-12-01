@@ -122,6 +122,9 @@ jobs:
       - name: CDP UX & Performance Probe
         run: node .github/scripts/probe-shape.mjs
 
+      - name: CDP Adversarial Hardening Probe
+        run: node .github/scripts/probe-hardening.mjs
+
       - name: Upload CDP report & screenshots on failure
         if: failure()
         uses: actions/upload-artifact@v7
