@@ -44,22 +44,28 @@ jobs:
           echo "version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Restore cached esbuild binary
+        id: esbuild-cache
         if: steps.shape-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: ~/.local/bin/esbuild
           key: esbuild-${{ runner.os }}-${{ steps.esbuild-ver.outputs.version }}
 
+      - name: Install esbuild binary
+        if: steps.shape-cache.outputs.cache-hit != 'true' && steps.esbuild-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          VER="${{ steps.esbuild-ver.outputs.version }}"
+          curl -fsSL "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-${VER}.tgz" \
+            | tar -xzO package/bin/esbuild > "$HOME/.local/bin/esbuild"
+          chmod +x "$HOME/.local/bin/esbuild"
+
       - name: Build Shape artifacts
         if: steps.shape-cache.outputs.cache-hit != 'true'
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          make -C shape build ESBUILD_VER="${{ steps.esbuild-ver.outputs.version }}"
-          if [ -x shape/.bin/esbuild ]; then
-            mkdir -p "$HOME/.local/bin"
-            mv shape/.bin/esbuild "$HOME/.local/bin/esbuild"
-            rm -rf shape/.bin
-          fi
+          esbuild --version
+          make -C shape build
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
