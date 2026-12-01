@@ -107,4 +107,81 @@
     margin-block-end: 0.4rem;
     text-transform: uppercase;
   }
+
+  .sh-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    text-align: center;
+    padding: 1.1rem 0.85rem;
+    border-radius: 10px;
+    border: 1.5px dashed var(--sh-border);
+    background: var(--sh-panel-alt);
+    cursor: pointer;
+    transition: border-color 140ms ease, background 140ms ease;
+
+    &:hover,
+    &:focus-visible,
+    &[data-dragover="true"] {
+      border-color: var(--sh-accent);
+      background: var(--sh-accent-soft);
+      outline: none;
+    }
+  }
+
+  .sh-dropzone-title {
+    font-size: 13px;
+    color: var(--sh-text);
+  }
+
+  .sh-dropzone-sub {
+    font-size: 11.5px;
+    color: var(--sh-muted);
+  }
+
+  .sh-peek {
+    margin-block-start: 0.65rem;
+    padding: 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--sh-border);
+    background: var(--sh-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .sh-peek-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+
+  .sh-peek-meta {
+    font-size: 11.5px;
+    color: var(--sh-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sh-peek-body {
+    padding: 0.6rem 0.7rem;
+    border-radius: 7px;
+    border: 1px solid var(--sh-border);
+    background: var(--sh-panel-alt);
+    font-size: 11.5px;
+    line-height: 1.45;
+    max-block-size: 120px;
+    overflow: auto;
+  }
+
+  .sh-peek-actions {
+    display: flex;
+    gap: 0.5rem;
+    & .primary { flex: 1; }
+  }
 }

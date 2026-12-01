@@ -4,12 +4,14 @@
  */
 // @ts-check
 
+import { attachJsonHighlight } from "./src/core/highlight.js";
 import { cloneTemplate, create, wire } from "./src/core/mount.js";
 import { signal } from "./src/core/signal.js";
 import { hydrateIcons, icon } from "./src/core/svg.js";
 import { createWorkerBridge } from "./src/ui/bridge.js";
+import { createContractIntake } from "./src/ui/intake.js";
+import { isSplitNode, mountWorkspaceLayout } from "./src/ui/layout.js";
 import {
-  attachSplitResizer,
   mountComposerView,
   mountEchoOutcomesView,
   mountExplorerView,
@@ -21,10 +23,26 @@ const railViewsEl = /** @type {HTMLElement | null} */ (document.getElementById("
 const workspaceEl = /** @type {HTMLElement | null} */ (document.getElementById("workspace"));
 const drawerEl = /** @type {HTMLElement | null} */ (document.getElementById("shape-drawer"));
 
-/** @param {string | null | undefined} val */
+/**
+ * @param {string | null | undefined} val
+ * @returns {"horizontal" | "vertical"}
+ */
 function normalizeSplit(val) {
   return val === "vertical" ? "vertical" : "horizontal";
 }
+
+/**
+ * Resolve an icon symbol safely, falling back to `fallback` if missing from `#sh-defs`.
+ * @param {string} name
+ * @param {string} [fallback]
+ */
+function safeIcon(name, fallback = "tree") {
+  const resolved = document.getElementById("sh-icon-" + name) ? name : fallback;
+  return icon(resolved);
+}
+
+const mobileMQ = window.matchMedia("(max-width: 780px)");
+const isMobileSig = signal(mobileMQ.matches);
 
 const formationSig = signal(/** @type {any} */ (null));
 const metaSig = signal(/** @type {any} */ (null));
@@ -45,6 +63,7 @@ let composerDir = "request";
 let reqIdx = 0;
 let whIdx = 0;
 let dispatchedOnce = false;
+let mobileTabIdx = 0;
 /** @type {Array<() => void>} */
 let workspaceCleanups = [];
 
@@ -77,7 +96,10 @@ function renderNavRail() {
   const formation = formationSig();
   if (!formation || !railViewsEl) return;
 
-  const items = (formation.views || []).map((/** @type {any} */ v) => {
+  const views = Array.isArray(formation.views) ? formation.views : [];
+  if (appEl) appEl.dataset.singleView = String(views.length <= 1);
+
+  const items = views.map((/** @type {any} */ v) => {
     const viewId = String(v.id);
     const isActive = viewId === activeViewSig();
     const { fragment, root, refs } = cloneTemplate("tpl-nav-btn", { label: v.label });
@@ -86,7 +108,7 @@ function renderNavRail() {
     root.title = String(v.label);
     root.tabIndex = isActive ? 0 : -1;
     root.setAttribute("aria-selected", String(isActive));
-    const svg = icon(String(v.icon || "tree"));
+    const svg = safeIcon(String(v.icon || "tree"));
     if (svg && refs.icon) refs.icon.replaceChildren(svg);
     return fragment;
   });
@@ -115,9 +137,22 @@ function syncOptionControls() {
     if (b instanceof HTMLElement) b.setAttribute("aria-checked", String(b.dataset.value === density));
   }
 
-  document.getElementById("rail-split-btn")?.setAttribute("aria-pressed", String(split === "vertical"));
-  const lbl = document.getElementById("hdr-split-label");
-  if (lbl) lbl.textContent = split;
+  const isVert = split === "vertical";
+  const splitLabel = isVert ? "V Split" : "H Split";
+  const splitIconName = isVert ? "split-v" : "split-h";
+
+  document.getElementById("rail-split-btn")?.setAttribute("aria-pressed", String(isVert));
+  document.getElementById("hdr-split-btn")?.setAttribute("aria-pressed", String(isVert));
+
+  for (const id of ["rail-split-label", "hdr-split-label"]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = splitLabel;
+  }
+  for (const id of ["rail-split-icon", "hdr-split-icon"]) {
+    const el = document.getElementById(id);
+    const svg = safeIcon(splitIconName, "split");
+    if (el && svg) el.replaceChildren(svg);
+  }
 }
 
 function renderWorkspace() {
@@ -149,6 +184,8 @@ function renderWorkspace() {
   const explorerTargets = [];
   /** @type {Array<{ pane: HTMLElement, mode: string }>} */
   const composerTargets = [];
+  /** @type {(kind: string) => void} */
+  let focusMobileKind = () => {};
 
   /** @param {number} nodeIdx */
   const jumpToNode = (nodeIdx) => {
@@ -156,6 +193,7 @@ function renderWorkspace() {
     explorerCtx.selectedKey = "sc:" + String(nodeIdx);
     if (explorerTargets.length > 0) {
       for (const t of explorerTargets) mountLeafExplorer(t.pane, t.spec);
+      focusMobileKind("arena-explorer");
     } else {
       const expView = views.find((/** @type {any} */ v) => v.kind === "arena-explorer") || views[0];
       if (expView) activeViewSig.set(expView.id);
@@ -185,8 +223,9 @@ function renderWorkspace() {
     lastDispatchSig.set(snap);
     if (echoTargets.length > 0) {
       repaintAllEchoPanes(true);
+      focusMobileKind("echo-outcomes");
     } else {
-      const echoView = views.find((/** @type {any} */ v) => v.kind === "echo-outcomes" || v.kind === "split-tree");
+      const echoView = views.find((/** @type {any} */ v) => v.kind === "echo-outcomes" || isSplitNode(v));
       if (echoView) {
         activeViewSig.set(echoView.id);
         transitionRender(() => {
@@ -205,6 +244,7 @@ function renderWorkspace() {
     const groups = leafDef?.groups || ["endpoints", "operations", "webhooks", "schemas", "auth"];
     mountExplorerView(pane, {
       groups,
+      counts: meta.counts,
       splitMode: split,
       get group() { return explorerCtx.group; },
       set group(v) { explorerCtx.group = v; },
@@ -225,8 +265,9 @@ function renderWorkspace() {
 
         if (composerTargets.length > 0) {
           for (const ct of composerTargets) mountLeafComposer(ct.pane, ct.mode);
+          focusMobileKind("wire-composer");
         } else {
-          const wb = views.find((/** @type {any} */ v) => v.kind === "split-tree" || v.kind === "wire-composer");
+          const wb = views.find((/** @type {any} */ v) => isSplitNode(v) || v.kind === "wire-composer");
           if (wb) activeViewSig.set(wb.id);
           transitionRender(renderWorkspace);
         }
@@ -261,110 +302,40 @@ function renderWorkspace() {
         repaintAllEchoPanes(Boolean(res.userInitiated));
         if (res.userInitiated) {
           pushWireToast(res, restoreSnapshotFromToast);
+          focusMobileKind("echo-outcomes");
         }
       }
     });
   };
 
-  /**
-   * @param {any} spec
-   * @returns {any}
-   */
-  const resolveNodeSpec = (spec) => {
-    if (!spec || typeof spec !== "object") return null;
-    if (typeof spec.view === "string") {
-      return views.find((/** @type {any} */ v) => v.id === spec.view) || null;
+  const layout = mountWorkspaceLayout(workspaceEl, {
+    viewDef,
+    views,
+    activeId,
+    split,
+    isMobile: isMobileSig(),
+    getMobileTabIdx: () => mobileTabIdx,
+    setMobileTabIdx: (idx) => { mobileTabIdx = idx; },
+    onCleanup: (fn) => workspaceCleanups.push(fn),
+    mountLeaf: (spec) => {
+      const pane = create("section", "sh-pane");
+      if (spec.kind === "arena-explorer") {
+        explorerTargets.push({ pane, spec });
+        mountLeafExplorer(pane, spec);
+      } else if (spec.kind === "wire-composer") {
+        const mode = spec.direction === "webhook" || spec.direction === "request" ? spec.direction : "auto";
+        composerTargets.push({ pane, mode });
+        mountLeafComposer(pane, mode);
+      } else if (spec.kind === "echo-outcomes") {
+        echoTargets.push(pane);
+        mountEchoOutcomesView(pane, lastDispatchSig(), jumpToNode);
+      }
+      return pane;
     }
-    return spec;
-  };
+  });
 
-  /**
-   * @param {any} rawSpec
-   * @param {string} treePath
-   * @param {number} depth
-   * @returns {HTMLElement}
-   */
-  const buildLayoutNode = (rawSpec, treePath, depth) => {
-    const spec = resolveNodeSpec(rawSpec);
-    if (!spec) return create("section", "sh-pane");
-
-    if (spec.kind === "split-tree" && depth < 6) {
-      const splitGrid = create("div", "sh-split");
-      const baseAxis = spec.axis === "row" ? "row" : "col";
-      const desiredAxis = split === "vertical" ? (baseAxis === "col" ? "row" : "col") : baseAxis;
-      splitGrid.dataset.axis = desiredAxis;
-
-      const childA = buildLayoutNode(spec.first, treePath + ".0", depth + 1);
-      const resizer = create("div", "sh-resizer");
-      resizer.setAttribute("role", "separator");
-      resizer.tabIndex = 0;
-      resizer.title = "Drag to resize \u00b7 Double-click to reset";
-      resizer.setAttribute("aria-label", "Resize split panes (double-click to reset)");
-      const childB = buildLayoutNode(spec.second, treePath + ".1", depth + 1);
-
-      splitGrid.append(childA, resizer, childB);
-
-      const defaultPct = typeof spec.ratio === "number" ? spec.ratio : 50;
-      const getAxis = () => (window.innerWidth <= 780 ? "row" : desiredAxis);
-      const stop = attachSplitResizer(
-        splitGrid,
-        resizer,
-        getAxis,
-        "shape-tree-" + String(activeId) + "-" + treePath + "-" + desiredAxis,
-        defaultPct
-      );
-      workspaceCleanups.push(stop);
-      return splitGrid;
-    }
-
-    const pane = create("section", "sh-pane");
-    if (spec.kind === "arena-explorer") {
-      explorerTargets.push({ pane, spec });
-      mountLeafExplorer(pane, spec);
-    } else if (spec.kind === "wire-composer") {
-      const mode = spec.direction === "webhook" || spec.direction === "request" ? spec.direction : "auto";
-      composerTargets.push({ pane, mode });
-      mountLeafComposer(pane, mode);
-    } else if (spec.kind === "echo-outcomes") {
-      echoTargets.push(pane);
-      mountEchoOutcomesView(pane, lastDispatchSig(), jumpToNode);
-    }
-    return pane;
-  };
-
-  if (viewDef.kind === "split-tree") {
-    workspaceEl.dataset.mode = "single";
-    const rootTree = buildLayoutNode(viewDef, "root", 0);
-    workspaceEl.replaceChildren(rootTree);
-    repaintAllEchoPanes();
-    return;
-  }
-
-  const usePaired = Boolean(viewDef.pairWith);
-  workspaceEl.dataset.mode = usePaired ? "split-" + split : "single";
-
-  const primaryPane = buildLayoutNode(viewDef, "primary", 0);
-  if (!usePaired) {
-    workspaceEl.replaceChildren(primaryPane);
-    return;
-  }
-
-  const wsResizer = create("div", "sh-resizer");
-  wsResizer.setAttribute("role", "separator");
-  wsResizer.tabIndex = 0;
-  wsResizer.title = "Drag to resize \u00b7 Double-click to reset";
-  wsResizer.setAttribute("aria-label", "Resize composer and response panes (double-click to reset)");
-
-  const pairedSpec = resolveNodeSpec({ view: viewDef.pairWith }) || { kind: "echo-outcomes" };
-  const pairedPane = buildLayoutNode(pairedSpec, "paired", 0);
-
-  workspaceEl.replaceChildren(primaryPane, wsResizer, pairedPane);
-
-  const getAxis = () => (split === "vertical" || window.innerWidth <= 780 ? "row" : "col");
-  workspaceCleanups.push(
-    attachSplitResizer(workspaceEl, wsResizer, getAxis, "shape-ws-ratio-" + split, split === "vertical" ? 50 : 47)
-  );
-  repaintAllEchoPanes();
+  focusMobileKind = layout.focusKind;
+  if (echoTargets.length > 0) repaintAllEchoPanes();
 }
 
 /** @param {{ url?: string, text?: string, filename?: string, refresh?: boolean }} payload */
@@ -385,6 +356,8 @@ async function loadSource(payload) {
     whIdx = 0;
     dispatchedOnce = false;
     lastDispatchSig.set(null);
+    explorerCtx.group = "all";
+    explorerCtx.query = "";
     explorerCtx.selectedKey = "";
     explorerCtx.initialInspect = null;
 
@@ -393,15 +366,8 @@ async function loadSource(payload) {
     if (protoEl) protoEl.textContent = meta.protocol;
     if (titleEl) titleEl.textContent = String(meta.info.title) + " v" + String(meta.info.version);
     if (statsEl) {
-      statsEl.textContent =
-        String(meta.counts.operations) +
-        " ops \u00b7 " +
-        String(meta.counts.webhooks) +
-        " hooks \u00b7 " +
-        String(meta.counts.schemas) +
-        " schemas (" +
-        String(meta.parseMs) +
-        "ms)";
+      const p = (/** @type {number} */ n, /** @type {string} */ s) => `${n} ${n === 1 ? s : s + "s"}`;
+      statsEl.textContent = `${p(meta.counts.operations, "op")} \u00b7 ${p(meta.counts.webhooks, "hook")} \u00b7 ${p(meta.counts.schemas, "schema")} (${meta.parseMs}ms)`;
     }
 
     updateLoadingUI(false);
@@ -420,6 +386,14 @@ async function loadSource(payload) {
     workspaceEl.replaceChildren(wrap);
   }
 }
+
+const intake = createContractIntake({
+  onCommitFile: async (file) => {
+    hideDrawer();
+    updateLoadingUI(true, { phase: "Reading local file\u2026", loaded: file.size, total: file.size, note: file.name });
+    await loadSource({ text: await file.text(), filename: file.name });
+  }
+});
 
 wire(document.body, {
   "toggle-rail": () => {
@@ -472,14 +446,17 @@ wire(document.body, {
     const input = /** @type {HTMLInputElement | null} */ (document.getElementById("drawer-url"));
     const url = input ? input.value.trim() : "";
     if (!url) return;
+    intake.clearPeek();
     hideDrawer();
     await loadSource({ url, refresh: true });
   },
+  "load-peeked-file": () => intake.commitPendingFile(),
+  "clear-peeked-file": () => intake.clearPeek(),
   "apply-formation": () => {
     const area = /** @type {HTMLTextAreaElement | null} */ (document.getElementById("drawer-formation"));
     if (!area) return;
     try {
-      const next = JSON.parse(area.value);
+      const next = JSON.parse(area.textContent || "");
       formationSig.set(next);
       const validIds = new Set((next.views || []).map((/** @type {any} */ v) => v.id));
       if (!validIds.has(activeViewSig())) {
@@ -494,13 +471,10 @@ wire(document.body, {
   }
 });
 
-const fileInput = /** @type {HTMLInputElement | null} */ (document.getElementById("drawer-file"));
-fileInput?.addEventListener("change", async () => {
-  const file = fileInput.files?.[0];
-  if (!file) return;
-  hideDrawer();
-  updateLoadingUI(true, { phase: "Reading local file\u2026", loaded: file.size, total: file.size, note: file.name });
-  await loadSource({ text: await file.text(), filename: file.name });
+mobileMQ.addEventListener("change", (e) => {
+  isMobileSig.set(e.matches);
+  renderNavRail();
+  renderWorkspace();
 });
 
 (async function boot() {
@@ -522,7 +496,10 @@ fileInput?.addEventListener("change", async () => {
   activeViewSig.set(formation.shell?.defaultView || "workbench");
 
   const formationArea = /** @type {HTMLTextAreaElement | null} */ (document.getElementById("drawer-formation"));
-  if (formationArea) formationArea.value = JSON.stringify(formation, null, 2);
+  if (formationArea) {
+    formationArea.textContent = JSON.stringify(formation, null, 2);
+    attachJsonHighlight(formationArea);
+  }
 
   if (!localStorage.getItem("shape-split") && formation.shell?.split) {
     splitModeSig.set(normalizeSplit(String(formation.shell.split)));
