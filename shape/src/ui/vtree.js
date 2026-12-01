@@ -25,6 +25,7 @@ const EMPTY_GROUP_COPY = /** @type {Record<string, string>} */ ({
  */
 export function createVirtualTree(viewportEl, spacerEl, ctx) {
   let cachedOffset = -1;
+  let cachedTotal = 0;
   /** @type {any[]} */
   let cachedRows = [];
   let inflight = false;
@@ -81,6 +82,7 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
     });
     inflight = false;
     cachedOffset = res.offset;
+    cachedTotal = res.total;
     cachedRows = res.rows;
 
     if (res.total === 0) {
@@ -104,5 +106,30 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
     return cachedRows[slotIdx] || null;
   }
 
-  return { paintPool, refreshWindow, getRowAtSlot };
+  /**
+   * Step selection up/down across virtualized rows and return the newly selected item, or null.
+   * @param {number} delta
+   * @returns {Promise<any | null>}
+   */
+  async function selectRelative(delta) {
+    if (cachedTotal <= 0 || cachedRows.length === 0) return null;
+    const curSlot = cachedRows.findIndex((r) => r && r.key === ctx.selectedKey);
+    const curGlobal = curSlot >= 0 ? cachedOffset + curSlot : 0;
+    const nextGlobal = Math.max(0, Math.min(cachedTotal - 1, curGlobal + delta));
+    if (nextGlobal === curGlobal && curSlot >= 0) return cachedRows[curSlot];
+
+    const rowH = getRowH();
+    const viewTop = viewportEl.scrollTop;
+    const viewBot = viewTop + viewportEl.clientHeight;
+    const rowTop = nextGlobal * rowH;
+    const rowBot = rowTop + rowH;
+    if (rowTop < viewTop) viewportEl.scrollTop = rowTop;
+    else if (rowBot > viewBot) viewportEl.scrollTop = Math.max(0, rowBot - viewportEl.clientHeight);
+
+    await refreshWindow(true);
+    const slot = cachedRows[nextGlobal - cachedOffset];
+    return slot || cachedRows[0] || null;
+  }
+
+  return { paintPool, refreshWindow, getRowAtSlot, selectRelative };
 }

@@ -26,6 +26,16 @@ function paintColorSelect(wrapEl, badgeEl, label, color) {
 }
 
 /**
+ * Collapse whitespace and clamp long option labels while keeping full copy in `title`.
+ * @param {string} text
+ * @param {number} [max]
+ */
+function clampText(text, max = 84) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  return clean.length > max ? clean.slice(0, max - 1).trimEnd() + "\u2026" : clean;
+}
+
+/**
  * @param {Element} container
  * @param {any} ctx
  */
@@ -60,6 +70,10 @@ export async function mountComposerView(container, ctx) {
   if (mountTokens.get(container) !== token) return;
 
   const seed = inspected.data;
+  const outcomes = Array.isArray(seed.outcomes) ? seed.outcomes : [];
+  const firstOkIdx = outcomes.findIndex((/** @type {any} */ o) => !o.isError);
+  let selectedOutcomeIdx = firstOkIdx >= 0 ? firstOkIdx : 0;
+
   /** @type {Map<string, HTMLInputElement>} */
   const bindingInputs = new Map();
   let dispatching = false;
@@ -74,10 +88,8 @@ export async function mountComposerView(container, ctx) {
       for (const [name, inp] of bindingInputs.entries()) bindings[name] = inp.value;
 
       const authInput = /** @type {HTMLInputElement} */ (view.refs.authInput);
-      const outcomePicker = /** @type {HTMLSelectElement} */ (view.refs.outcomePicker);
       const authToken = !view.refs.authWrap.hidden ? authInput.value : "";
       const bodyText = !view.refs.payloadWrap.hidden ? (view.refs.payloadEditor.textContent || "") : "";
-      const chosenOutcomeIdx = Number(outcomePicker.value || 0);
 
       const res = await ctx.rpc("wire.dispatch", {
         direction: activeDir,
@@ -85,7 +97,7 @@ export async function mountComposerView(container, ctx) {
         draft: { authToken, bindings, bodyText }
       });
 
-      const net = await executeInterceptedNetworkFetch(seed, bindings, authToken, bodyText, chosenOutcomeIdx);
+      const net = await executeInterceptedNetworkFetch(seed, bindings, authToken, bodyText, selectedOutcomeIdx);
       if (mountTokens.get(container) === token) {
         ctx.onDispatched({ ...res, net, userInitiated });
       }
@@ -95,16 +107,29 @@ export async function mountComposerView(container, ctx) {
   };
 
   const view = mount("tpl-composer", container, {
-    handlers: { dispatch: () => fireDispatch(true) }
+    handlers: {
+      dispatch: () => fireDispatch(true),
+      "pick-outcome": (_ev, btn) => {
+        selectedOutcomeIdx = Number(btn.dataset.outcomeIdx || 0);
+        for (const p of view.refs.outcomeStrip.children) {
+          p.setAttribute("aria-checked", String(p === btn));
+        }
+      }
+    }
+  });
+
+  view.node.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+      ev.preventDefault();
+      fireDispatch(true);
+    }
   });
 
   const sendSvg = icon(isHook ? "bolt" : "send");
   if (sendSvg) view.refs.sendIcon.replaceChildren(sendSvg);
 
   const caretA = icon("chevron");
-  const caretB = icon("chevron");
   if (caretA) view.refs.pickerCaret.replaceChildren(caretA);
-  if (caretB) view.refs.outcomeCaret.replaceChildren(caretB);
 
   const activeOpColor = isHook ? "purple" : methodColor(seed.method);
   view.refs.dirBadge.textContent = isHook ? "SYNTHETIC WEBHOOK" : "CLIENT REQUEST";
@@ -125,7 +150,9 @@ export async function mountComposerView(container, ctx) {
    * @param {"op" | "wh"} kind
    */
   const makeOpOption = (it, kind) => {
-    const opt = create("option", "", String(it.path) + " \u2014 " + String(it.id));
+    const full = String(it.path) + " \u2014 " + String(it.id);
+    const opt = create("option", "", clampText(full, 84));
+    opt.title = full;
     opt.value = kind + ":" + String(it.idx);
     opt.dataset.color = kind === "wh" ? "purple" : methodColor(it.method);
     opt.selected = opt.value === selectedVal;
@@ -153,33 +180,31 @@ export async function mountComposerView(container, ctx) {
     ctx.onSelectEntry(kind === "wh" ? "webhook" : "request", Number(idxStr));
   });
 
-  const outcomePicker = /** @type {HTMLSelectElement} */ (view.refs.outcomePicker);
-  const outcomes = Array.isArray(seed.outcomes) ? seed.outcomes : [];
+  // Count duplicate status codes so we only append media subtype when disambiguation is needed
+  /** @type {Map<string, number>} */
+  const codeFreq = new Map();
+  for (const o of outcomes) {
+    const k = String(o.code);
+    codeFreq.set(k, (codeFreq.get(k) || 0) + 1);
+  }
 
   outcomes.forEach((/** @type {any} */ o, /** @type {number} */ idx) => {
-    const summaryPart = o.summary || "Valid state";
-    const mediaPart = o.mediaType ? " (" + String(o.mediaType) + ")" : "";
-    const opt = create("option", "", String(summaryPart) + mediaPart);
-    opt.value = String(idx);
-    opt.dataset.color = statusColor(o.code, o.isError);
-    outcomePicker.append(opt);
-  });
+    const codeStr = String(o.code);
+    const dup = (codeFreq.get(codeStr) || 0) > 1 && o.mediaType;
+    const shortMedia = dup ? " " + String(o.mediaType).split("/").pop() : "";
+    const pill = create("button", "sh-pill mono", codeStr + shortMedia);
+    pill.type = "button";
+    pill.setAttribute("role", "radio");
+    pill.dataset.action = "pick-outcome";
+    pill.dataset.outcomeIdx = String(idx);
+    pill.dataset.color = statusColor(o.code, o.isError);
+    pill.setAttribute("aria-checked", String(idx === selectedOutcomeIdx));
 
-  const syncOutcomeColor = () => {
-    const chosen = outcomes[Number(outcomePicker.value || 0)] || outcomes[0];
-    if (!chosen) {
-      paintColorSelect(view.refs.outcomeWrap, view.refs.outcomeBadge, "HTTP 200", "green");
-      return;
-    }
-    paintColorSelect(
-      view.refs.outcomeWrap,
-      view.refs.outcomeBadge,
-      "HTTP " + String(chosen.code),
-      statusColor(chosen.code, chosen.isError)
-    );
-  };
-  syncOutcomeColor();
-  outcomePicker.addEventListener("change", syncOutcomeColor);
+    const summary = String(o.summary || "Valid state").replace(/\s+/g, " ").trim();
+    const mediaPart = o.mediaType ? " (" + String(o.mediaType) + ")" : "";
+    pill.title = "HTTP " + codeStr + " \u2014 " + summary + mediaPart;
+    view.refs.outcomeStrip.append(pill);
+  });
 
   if (seed.auth.length > 0) {
     view.refs.authLabel.textContent = "Auth Credential (" + seed.auth.join(" | ") + ")";

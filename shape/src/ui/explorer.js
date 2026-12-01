@@ -6,6 +6,7 @@
 
 import { highlightJson, renderInlineMarkdown } from "../core/highlight.js";
 import { cloneTemplate, create, mount, wire } from "../core/mount.js";
+import { icon } from "../core/svg.js";
 import { buildNodeCard, buildOutcomeCard, methodColor } from "./cards.js";
 import { attachSplitResizer } from "./resizer.js";
 import { createVirtualTree } from "./vtree.js";
@@ -41,6 +42,7 @@ export function mountExplorerView(container, ctx) {
       "pick-row": (_ev, rowEl) => {
         const item = tree.getRowAtSlot(Number(rowEl.dataset.slot));
         if (!item) return;
+        view.refs.viewport.focus({ preventScroll: true });
         ctx.onSelectRow(item);
         tree.paintPool();
         inspectTarget(item.refKind, item.refIdx);
@@ -89,6 +91,7 @@ export function mountExplorerView(container, ctx) {
   async function inspectTarget(refKind, refIdx) {
     const res = await ctx.rpc("inspect", { refKind, refIdx });
     if (!res) return;
+    if (typeof ctx.onInspected === "function") ctx.onInspected(res);
     /** @type {Array<Node>} */
     const nodes = [];
 
@@ -101,9 +104,11 @@ export function mountExplorerView(container, ctx) {
         method: op.method,
         path: op.path,
         opId: op.id,
-        summary: "",
-        openBtn: "Load in Wire Composer \u2192"
+        summary: ""
       });
+      const arrowSvg = icon("arrow-right");
+      if (arrowSvg && summary.refs.openIcon) summary.refs.openIcon.replaceChildren(arrowSvg);
+
       if (op.summary && summary.refs.summary) {
         summary.refs.summary.replaceChildren(renderInlineMarkdown(String(op.summary)));
       }
@@ -142,11 +147,13 @@ export function mountExplorerView(container, ctx) {
         );
         const firstOkIdx = outcomes.findIndex((/** @type {any} */ o) => !o.isError);
         const defaultOpenIdx = firstOkIdx >= 0 ? firstOkIdx : 0;
+        const canCollapse = outcomes.length > 1;
         outcomes.forEach((/** @type {any} */ out, /** @type {number} */ idx) => {
           nodes.push(
             buildOutcomeCard(out, (tIdx) => inspectTarget("node", tIdx), {
               groupName: outcomeGroupName,
-              open: idx === defaultOpenIdx
+              open: idx === defaultOpenIdx,
+              collapsible: canCollapse
             })
           );
         });
@@ -166,6 +173,36 @@ export function mountExplorerView(container, ctx) {
     ctx.query = searchInput.value;
     view.refs.viewport.scrollTop = 0;
     tree.refreshWindow(true);
+  });
+
+  searchInput.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      tree.selectRelative(ev.key === "ArrowDown" ? 1 : -1).then((item) => {
+        if (!item) return;
+        ctx.onSelectRow(item);
+        tree.paintPool();
+        inspectTarget(item.refKind, item.refIdx);
+      });
+    } else if (ev.key === "Escape" && searchInput.value) {
+      searchInput.value = "";
+      ctx.query = "";
+      view.refs.viewport.scrollTop = 0;
+      tree.refreshWindow(true);
+    }
+  });
+
+  view.refs.viewport.tabIndex = 0;
+  view.refs.viewport.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      tree.selectRelative(ev.key === "ArrowDown" ? 1 : -1).then((item) => {
+        if (!item) return;
+        ctx.onSelectRow(item);
+        tree.paintPool();
+        inspectTarget(item.refKind, item.refIdx);
+      });
+    }
   });
 
   view.refs.viewport.addEventListener("scroll", () => tree.refreshWindow(false), { passive: true });
