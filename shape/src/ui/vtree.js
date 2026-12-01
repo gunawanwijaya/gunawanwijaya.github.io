@@ -29,6 +29,27 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
   /** @type {any[]} */
   let cachedRows = [];
   let inflight = false;
+  let lastDensity = "";
+  let cachedRowH = 44;
+  let lastTotalPx = -1;
+  let cachedScrollTop = 0;
+  let cachedViewH = 400;
+  /** @type {Animation | null} */
+  let spacerAnim = null;
+
+  const ro = new ResizeObserver((entries) => {
+    const h = entries[0]?.contentRect?.height;
+    if (h) cachedViewH = h;
+  });
+  ro.observe(viewportEl);
+
+  viewportEl.addEventListener(
+    "scroll",
+    () => {
+      cachedScrollTop = viewportEl.scrollTop;
+    },
+    { passive: true }
+  );
 
   const emptyEl = create("div", "sh-vtree-empty");
   emptyEl.hidden = true;
@@ -39,10 +60,23 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
     r.root.dataset.slot = String(slot);
     r.root.hidden = true;
     spacerEl.append(r.fragment);
-    return r;
+    return {
+      root: r.root,
+      refs: r.refs,
+      lastY: -1,
+      /** @type {Animation | null} */
+      anim: null
+    };
   });
 
-  const getRowH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sh-row-h")) || 44;
+  const getRowH = () => {
+    const density = document.documentElement.dataset.density || "comfortable";
+    if (density !== lastDensity) {
+      lastDensity = density;
+      cachedRowH = density === "compact" ? 32 : 44;
+    }
+    return cachedRowH;
+  };
 
   function paintPool() {
     const rowH = getRowH();
@@ -50,25 +84,45 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
       const item = cachedRows[i];
       const slot = pool[i];
       if (!item) {
-        slot.root.hidden = true;
+        if (!slot.root.hidden) slot.root.hidden = true;
         continue;
       }
-      slot.root.hidden = false;
+      if (slot.root.hidden) slot.root.hidden = false;
+
       const y = (cachedOffset + i) * rowH;
-      slot.root.animate([{ transform: "translateY(" + String(y) + "px)" }], { duration: 0, fill: "forwards" });
-      slot.root.setAttribute("aria-selected", String(ctx.selectedKey === item.key));
-      slot.refs.badge.textContent = item.badge;
-      if (item.badgeColor) slot.refs.badge.dataset.color = item.badgeColor;
-      else delete slot.refs.badge.dataset.color;
-      slot.refs.label.textContent = item.label;
+      if (slot.lastY !== y) {
+        slot.lastY = y;
+        if (slot.anim) slot.anim.cancel();
+        slot.anim = slot.root.animate([{ transform: `translateY(${y}px)` }], { duration: 0, fill: "forwards" });
+      }
+
+      const selected = String(ctx.selectedKey === item.key);
+      if (slot.root.getAttribute("aria-selected") !== selected) {
+        slot.root.setAttribute("aria-selected", selected);
+      }
+      if (slot.refs.badge.textContent !== item.badge) {
+        slot.refs.badge.textContent = item.badge;
+      }
+      if (item.badgeColor) {
+        if (slot.refs.badge.dataset.color !== item.badgeColor) slot.refs.badge.dataset.color = item.badgeColor;
+      } else if (slot.refs.badge.dataset.color !== undefined) {
+        delete slot.refs.badge.dataset.color;
+      }
+      if (slot.refs.label.textContent !== item.label) {
+        slot.refs.label.textContent = item.label;
+      }
     }
   }
 
-  /** @param {boolean} [force] */
-  async function refreshWindow(force = false) {
+  /**
+   * @param {boolean} [force]
+   * @param {number} [knownScrollTop]
+   */
+  async function refreshWindow(force = false, knownScrollTop) {
     if (inflight && !force) return;
     const rowH = getRowH();
-    const firstVis = Math.max(0, Math.floor(viewportEl.scrollTop / rowH) - 10);
+    if (knownScrollTop !== undefined) cachedScrollTop = knownScrollTop;
+    const firstVis = Math.max(0, Math.floor(cachedScrollTop / rowH) - 10);
     if (!force && firstVis === cachedOffset) {
       paintPool();
       return;
@@ -96,7 +150,11 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
       spacerEl.hidden = false;
       emptyEl.hidden = true;
       const totalPx = Math.max(res.total * rowH, 1);
-      spacerEl.animate([{ height: String(totalPx) + "px" }], { duration: 0, fill: "forwards" });
+      if (totalPx !== lastTotalPx) {
+        lastTotalPx = totalPx;
+        if (spacerAnim) spacerAnim.cancel();
+        spacerAnim = spacerEl.animate([{ height: `${totalPx}px` }], { duration: 0, fill: "forwards" });
+      }
     }
     paintPool();
   }
@@ -119,14 +177,17 @@ export function createVirtualTree(viewportEl, spacerEl, ctx) {
     if (nextGlobal === curGlobal && curSlot >= 0) return cachedRows[curSlot];
 
     const rowH = getRowH();
-    const viewTop = viewportEl.scrollTop;
-    const viewBot = viewTop + viewportEl.clientHeight;
     const rowTop = nextGlobal * rowH;
     const rowBot = rowTop + rowH;
-    if (rowTop < viewTop) viewportEl.scrollTop = rowTop;
-    else if (rowBot > viewBot) viewportEl.scrollTop = Math.max(0, rowBot - viewportEl.clientHeight);
+    if (rowTop < cachedScrollTop) {
+      cachedScrollTop = rowTop;
+      viewportEl.scrollTop = cachedScrollTop;
+    } else if (rowBot > cachedScrollTop + cachedViewH) {
+      cachedScrollTop = Math.max(0, rowBot - cachedViewH);
+      viewportEl.scrollTop = cachedScrollTop;
+    }
 
-    await refreshWindow(true);
+    await refreshWindow(true, cachedScrollTop);
     const slot = cachedRows[nextGlobal - cachedOffset];
     return slot || cachedRows[0] || null;
   }

@@ -289,6 +289,8 @@ export async function mountComposerView(container, ctx) {
     const editor = view.refs.payloadEditor;
     editor.setAttribute("contenteditable", "plaintext-only");
     editor.setAttribute("spellcheck", "false");
+    editor.setAttribute("autocorrect", "off");
+    editor.setAttribute("autocapitalize", "off");
     editor.textContent = savedDraft?.bodyText !== undefined ? savedDraft.bodyText : seed.bodySeed;
     view.refs.payloadWrap.hidden = false;
     if (/json/i.test(String(seed.bodyMeta.mediaType || ""))) {

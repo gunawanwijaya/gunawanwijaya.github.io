@@ -120,6 +120,8 @@ export function createSchemaArena(doc) {
 
     const props = Object.assign({}, s.properties || {});
     const reqSet = new Set(Array.isArray(s.required) ? s.required : []);
+    /** @type {string[]} */
+    const propOrder = Array.isArray(s["x-apic-property-order"]) ? [...s["x-apic-property-order"]] : [];
     if (Array.isArray(s.allOf)) {
       for (const part of s.allOf) {
         const partRef = part && typeof part === "object" ? Reflect.get(part, "\x24ref") : null;
@@ -130,11 +132,16 @@ export function createSchemaArena(doc) {
         if (resolved && Array.isArray(resolved.required)) {
           resolved.required.forEach((/** @type {string} */ r) => reqSet.add(r));
         }
+        if (resolved && Array.isArray(resolved["x-apic-property-order"])) {
+          for (const k of resolved["x-apic-property-order"]) {
+            if (!propOrder.includes(k)) propOrder.push(k);
+          }
+        }
       }
     }
 
-    const propKeys = Array.isArray(s["x-apic-property-order"])
-      ? s["x-apic-property-order"].filter((/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(props, k))
+    const propKeys = propOrder.length > 0
+      ? propOrder.filter((/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(props, k))
       : Object.keys(props);
     for (const k of Object.keys(props)) {
       if (!propKeys.includes(k)) propKeys.push(k);

@@ -128,19 +128,29 @@ export function createWorkspaceController(env) {
     };
 
     const syncWireIdleStage = () => {
+      const idle = isBrandIdle();
       const firstWire = composerTargets[0]?.pane || echoTargets[0];
       if (!firstWire) return;
+
       const parent = firstWire.parentElement;
-      const host = parent && parent.classList.contains("sh-split") && !explorerTargets.some((t) => parent.contains(t.pane))
-        ? parent
-        : firstWire;
-      const existing = host.querySelector(":scope > .sh-brand-stage");
-      if (isBrandIdle()) {
-        host.dataset.wireIdle = "true";
-        if (!existing) host.append(buildBrandStage(env.getShapeRoot()));
-      } else {
-        delete host.dataset.wireIdle;
-        existing?.remove();
+      const sharedSplit =
+        parent &&
+        parent.classList.contains("sh-split") &&
+        !explorerTargets.some((t) => parent.contains(t.pane));
+
+      const hosts = sharedSplit
+        ? [parent]
+        : [...composerTargets.map((t) => t.pane), ...echoTargets];
+
+      for (const host of hosts) {
+        const existing = host.querySelector(":scope > .sh-brand-stage");
+        if (idle) {
+          host.dataset.wireIdle = "true";
+          if (!existing) host.append(buildBrandStage(env.getShapeRoot()));
+        } else {
+          delete host.dataset.wireIdle;
+          existing?.remove();
+        }
       }
     };
 

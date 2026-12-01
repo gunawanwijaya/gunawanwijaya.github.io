@@ -37,7 +37,7 @@ export function mountExplorerView(container, ctx) {
           p.setAttribute("aria-pressed", String(p === btn));
         }
         view.refs.viewport.scrollTop = 0;
-        tree.refreshWindow(true);
+        tree.refreshWindow(true, 0);
       },
       "pick-row": (_ev, rowEl) => {
         const item = tree.getRowAtSlot(Number(rowEl.dataset.slot));
@@ -77,7 +77,14 @@ export function mountExplorerView(container, ctx) {
   const tree = createVirtualTree(view.refs.viewport, view.refs.spacer, ctx);
 
   if (view.refs.resizer) {
-    const getAxis = () => (splitMode === "vertical" || view.node.clientWidth < 680 ? "row" : "col");
+    let paneWidth = window.innerWidth;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width;
+      if (w) paneWidth = w;
+    });
+    ro.observe(view.node);
+
+    const getAxis = () => (splitMode === "vertical" || paneWidth < 680 ? "row" : "col");
     const defaultPct = splitMode === "vertical" ? 42 : 34;
     attachSplitResizer(view.node, view.refs.resizer, getAxis, "shape-exp-ratio-" + splitMode, defaultPct, () =>
       tree.refreshWindow(false)
@@ -204,7 +211,7 @@ export function mountExplorerView(container, ctx) {
   searchInput.addEventListener("input", () => {
     ctx.query = searchInput.value;
     view.refs.viewport.scrollTop = 0;
-    tree.refreshWindow(true);
+    tree.refreshWindow(true, 0);
   });
 
   searchInput.addEventListener("keydown", (ev) => {
@@ -220,7 +227,7 @@ export function mountExplorerView(container, ctx) {
       searchInput.value = "";
       ctx.query = "";
       view.refs.viewport.scrollTop = 0;
-      tree.refreshWindow(true);
+      tree.refreshWindow(true, 0);
     }
   });
 
@@ -239,7 +246,7 @@ export function mountExplorerView(container, ctx) {
 
   view.refs.viewport.addEventListener("scroll", () => tree.refreshWindow(false), { passive: true });
 
-  tree.refreshWindow(true).then(() => {
+  tree.refreshWindow(true, 0).then(() => {
     if (ctx.initialInspect) {
       inspectTarget(ctx.initialInspect.refKind, ctx.initialInspect.refIdx, false);
     } else {

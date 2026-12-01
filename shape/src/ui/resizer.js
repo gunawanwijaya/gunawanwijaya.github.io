@@ -62,15 +62,21 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
   };
 
   let sizes = loadSaved();
+  let lastPaintKey = "";
+  let roRaf = 0;
 
   const persist = () => {
     localStorage.setItem(storageKey, JSON.stringify(sizes));
   };
 
-  const paintTracks = () => {
+  /** @param {boolean} [notify] */
+  const paintTracks = (notify = true) => {
     const axis = getAxis();
     const minPx = axis === "col" ? "140px" : "110px";
     const trackList = sizes.map((s) => `minmax(${minPx}, ${s}fr)`).join(" 7px ");
+    const paintKey = `${axis}|${trackList}`;
+    if (paintKey === lastPaintKey) return;
+    lastPaintKey = paintKey;
 
     handles.forEach((handleEl, idx) => {
       handleEl.dataset.axis = axis;
@@ -89,10 +95,10 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
 
     const anim = gridEl.animate([frame], { duration: 0, fill: "forwards" });
     splitAnimations.set(gridEl, anim);
-    if (onAfterResize) onAfterResize();
+    if (notify && onAfterResize) onAfterResize();
   };
 
-  paintTracks();
+  paintTracks(false);
 
   /** @type {Array<() => void>} */
   const unbinders = [];
@@ -103,6 +109,8 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
       if (e.button !== 0) return;
       e.preventDefault();
       const axis = getAxis();
+      const rect = gridEl.getBoundingClientRect();
+      const span = Math.max(axis === "col" ? rect.width : rect.height, 1);
       const startPos = axis === "col" ? e.clientX : e.clientY;
       const startA = sizes[idx];
       const startB = sizes[idx + 1];
@@ -115,13 +123,11 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
 
       /** @param {PointerEvent} mv */
       const onMove = (mv) => {
-        const rect = gridEl.getBoundingClientRect();
-        const span = Math.max(axis === "col" ? rect.width : rect.height, 1);
         const delta = (((axis === "col" ? mv.clientX : mv.clientY) - startPos) / span) * 100;
         const nextA = round1(Math.max(minPct, Math.min(pairTotal - minPct, startA + delta)));
         sizes[idx] = nextA;
         sizes[idx + 1] = round1(pairTotal - nextA);
-        paintTracks();
+        paintTracks(true);
       };
 
       /** @param {PointerEvent} up */
@@ -145,7 +151,7 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
     const onDblClick = () => {
       sizes = [...fallback];
       localStorage.removeItem(storageKey);
-      paintTracks();
+      paintTracks(true);
     };
 
     /** @param {KeyboardEvent} e */
@@ -167,7 +173,7 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
         sizes[idx + 1] = round1(pairTotal - nextA);
         persist();
       }
-      paintTracks();
+      paintTracks(true);
     };
 
     handleEl.addEventListener("pointerdown", onPointerDown);
@@ -181,10 +187,17 @@ export function attachMultiSplitResizer(gridEl, handles, getAxis, storageKey, de
     });
   });
 
-  const ro = new ResizeObserver(() => paintTracks());
+  const ro = new ResizeObserver(() => {
+    if (roRaf) return;
+    roRaf = requestAnimationFrame(() => {
+      roRaf = 0;
+      paintTracks(true);
+    });
+  });
   ro.observe(gridEl);
 
   return () => {
+    if (roRaf) cancelAnimationFrame(roRaf);
     ro.disconnect();
     const anim = splitAnimations.get(gridEl);
     if (anim) {
