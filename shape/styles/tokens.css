@@ -47,8 +47,7 @@
     --sh-row-h:       44px;
     --sh-pad:         1.35rem;
     --sh-gap:         1.15rem;
-    --sh-cell-py:     0.65rem;
-    --sh-cell-px:     0.75rem;
+    --sh-cell-py:     0.62rem;
     --sh-font:        14px;
     --sh-rail-w:      68px;
   }
@@ -61,7 +60,6 @@
     --sh-pad:     0.8rem;
     --sh-gap:     0.7rem;
     --sh-cell-py: 0.38rem;
-    --sh-cell-px: 0.5rem;
     --sh-font:    12.5px;
   }
 

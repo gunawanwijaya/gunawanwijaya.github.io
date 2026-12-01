@@ -45,7 +45,7 @@ export function mountExplorerView(container, ctx) {
         view.refs.viewport.focus({ preventScroll: true });
         ctx.onSelectRow(item);
         tree.paintPool();
-        inspectTarget(item.refKind, item.refIdx);
+        inspectTarget(item.refKind, item.refIdx, false);
       }
     }
   });
@@ -84,30 +84,46 @@ export function mountExplorerView(container, ctx) {
     );
   }
 
+  let inspectToken = 0;
+
   /**
    * @param {string} refKind
    * @param {number} refIdx
+   * @param {boolean} [userInitiated]
    */
-  async function inspectTarget(refKind, refIdx) {
+  async function inspectTarget(refKind, refIdx, userInitiated = false) {
+    const myToken = ++inspectToken;
     const res = await ctx.rpc("inspect", { refKind, refIdx });
-    if (!res) return;
-    if (typeof ctx.onInspected === "function") ctx.onInspected(res);
+    if (!res || myToken !== inspectToken) return;
+    if (typeof ctx.onInspected === "function") ctx.onInspected(res, userInitiated);
     /** @type {Array<Node>} */
     const nodes = [];
 
     if (res.kind === "node") {
-      nodes.push(buildNodeCard(res.data, (tIdx) => inspectTarget("node", tIdx), { roleLabel: "SCHEMA", roleColor: "blue" }));
+      nodes.push(
+        create("div", "sh-field-label sh-matrix-hdr sh-mb-0", "Contract Schema Definition"),
+        buildNodeCard(res.data, (tIdx) => inspectTarget("node", tIdx, true), { roleLabel: "SCHEMA", roleColor: "blue" })
+      );
     } else if (res.kind === "operation" || res.kind === "webhook") {
       const isHook = res.kind === "webhook";
       const op = res.data;
+
+      nodes.push(
+        create("div", "sh-field-label sh-matrix-hdr sh-mb-0", isHook ? "Webhook Event Contract" : "Operation Contract")
+      );
+
       const summary = cloneTemplate("tpl-op-summary", {
         method: op.method,
         path: op.path,
         opId: op.id,
         summary: ""
       });
-      const arrowSvg = icon("arrow-right");
-      if (arrowSvg && summary.refs.openIcon) summary.refs.openIcon.replaceChildren(arrowSvg);
+      if (ctx.hideOpenComposer && summary.refs.openBtn) {
+        summary.refs.openBtn.hidden = true;
+      } else {
+        const arrowSvg = icon("arrow-right");
+        if (arrowSvg && summary.refs.openIcon) summary.refs.openIcon.replaceChildren(arrowSvg);
+      }
 
       if (op.summary && summary.refs.summary) {
         summary.refs.summary.replaceChildren(renderInlineMarkdown(String(op.summary)));
@@ -127,11 +143,17 @@ export function mountExplorerView(container, ctx) {
 
       if (op.bodyMeta && op.bodyMeta.node) {
         nodes.push(
-          buildNodeCard(op.bodyMeta.node, (tIdx) => inspectTarget("node", tIdx), {
+          create(
+            "div",
+            "sh-field-label sh-matrix-hdr sh-mb-0",
+            isHook ? "Webhook Payload Schema" : "Request Payload Schema"
+          ),
+          buildNodeCard(op.bodyMeta.node, (tIdx) => inspectTarget("node", tIdx, true), {
             roleLabel: isHook ? "WEBHOOK PAYLOAD" : "REQUEST BODY",
             roleColor: isHook ? "purple" : "amber",
             required: op.bodyMeta.required,
-            mediaType: op.bodyMeta.mediaType
+            mediaType: op.bodyMeta.mediaType,
+            isRequestSchema: true
           })
         );
       }
@@ -146,14 +168,22 @@ export function mountExplorerView(container, ctx) {
           )
         );
         const firstOkIdx = outcomes.findIndex((/** @type {any} */ o) => !o.isError);
-        const defaultOpenIdx = firstOkIdx >= 0 ? firstOkIdx : 0;
+        const fallbackIdx = firstOkIdx >= 0 ? firstOkIdx : 0;
+        const currentOutIdx = typeof ctx.getSelectedOutcomeIdx === "function"
+          ? ctx.getSelectedOutcomeIdx(outcomes.length, fallbackIdx)
+          : fallbackIdx;
         const canCollapse = outcomes.length > 1;
+
         outcomes.forEach((/** @type {any} */ out, /** @type {number} */ idx) => {
           nodes.push(
-            buildOutcomeCard(out, (tIdx) => inspectTarget("node", tIdx), {
+            buildOutcomeCard(out, (tIdx) => inspectTarget("node", tIdx, true), {
               groupName: outcomeGroupName,
-              open: idx === defaultOpenIdx,
-              collapsible: canCollapse
+              open: idx === currentOutIdx,
+              isActiveReply: idx === currentOutIdx,
+              collapsible: canCollapse,
+              onSelectOutcome: () => {
+                if (typeof ctx.onSelectOutcome === "function") ctx.onSelectOutcome(idx);
+              }
             })
           );
         });
@@ -166,7 +196,9 @@ export function mountExplorerView(container, ctx) {
       nodes.push(card);
     }
 
+    view.refs.detail.scrollTop = 0;
     view.refs.detail.replaceChildren(...nodes);
+    if (typeof ctx.onDetailMounted === "function") ctx.onDetailMounted(view.refs.detail);
   }
 
   searchInput.addEventListener("input", () => {
@@ -182,7 +214,7 @@ export function mountExplorerView(container, ctx) {
         if (!item) return;
         ctx.onSelectRow(item);
         tree.paintPool();
-        inspectTarget(item.refKind, item.refIdx);
+        inspectTarget(item.refKind, item.refIdx, false);
       });
     } else if (ev.key === "Escape" && searchInput.value) {
       searchInput.value = "";
@@ -200,7 +232,7 @@ export function mountExplorerView(container, ctx) {
         if (!item) return;
         ctx.onSelectRow(item);
         tree.paintPool();
-        inspectTarget(item.refKind, item.refIdx);
+        inspectTarget(item.refKind, item.refIdx, false);
       });
     }
   });
@@ -209,13 +241,13 @@ export function mountExplorerView(container, ctx) {
 
   tree.refreshWindow(true).then(() => {
     if (ctx.initialInspect) {
-      inspectTarget(ctx.initialInspect.refKind, ctx.initialInspect.refIdx);
+      inspectTarget(ctx.initialInspect.refKind, ctx.initialInspect.refIdx, false);
     } else {
       const first = tree.getRowAtSlot(0);
       if (first) {
         ctx.onSelectRow(first);
         tree.paintPool();
-        inspectTarget(first.refKind, first.refIdx);
+        inspectTarget(first.refKind, first.refIdx, false);
       }
     }
   });

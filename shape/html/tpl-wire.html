@@ -3,139 +3,124 @@
   Copyright (c) 2026 Gunawan Wijaya
 -->
       <template id="tpl-composer">
-        <div class="sh-scroll">
-          <article class="sh-card">
-            <div class="sh-card-head">
-              <div class="sh-card-title">
-                <span class="sh-badge" data-ref="dirBadge"></span>
-                <span>Wire Composer</span>
-              </div>
-              <button type="button" class="sh-btn primary" data-action="dispatch">
-                <span data-ref="sendIcon"></span>
-                <span>Send</span>
+        <div class="sh-scroll sh-pane-surface">
+          <div class="sh-card-head sh-mb-0">
+            <div class="sh-card-title">
+              <span class="sh-badge" data-ref="dirBadge"></span>
+              <span class="mono" data-ref="opTitle"></span>
+            </div>
+            <div class="sh-copy-group">
+              <select
+                name="copy-format"
+                class="sh-select sh-copy-fmt mono"
+                data-ref="copyFmt"
+                aria-label="Request snippet format"
+                title="Choose snippet format"
+              >
+                <option value="curl">cURL</option>
+                <option value="fetch">fetch</option>
+                <option value="xhr">XHR</option>
+                <option value="http">HTTP</option>
+              </select>
+              <button type="button" class="sh-btn primary" data-action="copy-request" data-ref="copyBtn" title="Copy request snippet">
+                <span data-ref="copyIcon"></span>
+                <span data-ref="copyLabel">Copy</span>
               </button>
             </div>
+          </div>
 
-            <div class="sh-composer-grid">
-              <label class="sh-label-block">
-                <span class="sh-field-label">Contract Operation / Webhook</span>
-                <span class="sh-color-select" data-ref="pickerWrap">
-                  <span class="sh-badge mono" data-ref="pickerBadge"></span>
-                  <select name="contract-operation" class="sh-select mono" data-ref="picker"></select>
-                  <span class="sh-select-caret" data-ref="pickerCaret"></span>
-                </span>
-              </label>
-              <div class="sh-label-block">
-                <span class="sh-field-label">Intercepted Reply State</span>
-                <div class="sh-pills" data-ref="outcomeStrip" role="radiogroup" aria-label="Intercepted reply state"></div>
-              </div>
-            </div>
+          <label class="sh-label-block" data-ref="pickerField">
+            <span class="sh-field-label">Contract Operation / Webhook</span>
+            <span class="sh-color-select" data-ref="pickerWrap">
+              <span class="sh-badge mono" data-ref="pickerBadge"></span>
+              <select name="contract-operation" class="sh-select mono" data-ref="picker"></select>
+              <span class="sh-select-caret" data-ref="pickerCaret"></span>
+            </span>
+          </label>
 
-            <label class="sh-label-block sh-section-gap" data-ref="authWrap" hidden>
-              <span class="sh-payload-head">
-                <span class="sh-ident-cell">
-                  <span class="sh-badge sh-req-prefix mono" data-color="red">req</span>
-                  <span class="sh-field-label sh-mb-0" data-ref="authLabel"></span>
-                </span>
+          <label class="sh-label-block" data-ref="authWrap" hidden>
+            <span class="sh-payload-head">
+              <span class="sh-ident-cell">
+                <span class="sh-badge sh-req-prefix mono" data-color="red">req</span>
+                <span class="sh-field-label sh-mb-0" data-ref="authLabel"></span>
               </span>
-              <input
-                type="text"
-                name="auth-credential"
-                autocomplete="off"
-                class="sh-input mono"
-                data-ref="authInput"
-                value="eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.sandbox"
-              />
-            </label>
+            </span>
+            <input
+              spellcheck="false" autocorrect="off" autocapitalize="off"
+              type="text"
+              name="auth-credential"
+              autocomplete="off"
+              class="sh-input mono"
+              data-ref="authInput"
+              value="eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.sandbox"
+            />
+          </label>
 
-            <div class="sh-section-gap" data-ref="bindingsWrap" hidden>
-              <table class="sh-table">
-                <thead><tr><th scope="col">In</th><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Value</th></tr></thead>
-                <tbody data-ref="bindingsBody"></tbody>
-              </table>
-            </div>
+          <div class="sh-bind-section" data-ref="bindingsWrap" hidden>
+            <span class="sh-field-label">Parameters</span>
+            <div class="sh-prop-list" data-ref="bindingsBody"></div>
+          </div>
 
-            <div data-ref="payloadWrap" hidden>
-              <div class="sh-payload-head">
-                <span class="sh-ident-cell">
-                  <span class="sh-badge sh-req-prefix mono" data-ref="payloadReq"></span>
-                  <span class="sh-field-label sh-mb-0" data-ref="payloadLabel"></span>
-                </span>
-              </div>
-              <div
-                class="sh-editable sh-payload-editor mono"
-                role="textbox"
-                aria-multiline="true"
-                aria-label="Request wire payload editor"
-                contenteditable="plaintext-only"
-                spellcheck="false"
-                data-ref="payloadEditor"
-              ></div>
+          <div class="sh-payload-fill" data-ref="payloadWrap" hidden>
+            <div class="sh-payload-head">
+              <span class="sh-ident-cell">
+                <span class="sh-badge sh-req-prefix mono" data-ref="payloadReq"></span>
+                <span class="sh-field-label sh-mb-0" data-ref="payloadLabel"></span>
+              </span>
+              <button type="button" class="sh-ref-btn mono" data-ref="payloadSchemaBtn" data-action="jump-body-schema" hidden></button>
             </div>
-          </article>
+            <div
+              class="sh-editable sh-payload-editor mono"
+              role="textbox"
+              aria-multiline="true"
+              aria-label="Request wire payload editor"
+              contenteditable="plaintext-only"
+              spellcheck="false"
+              data-ref="payloadEditor"
+            ></div>
+          </div>
         </div>
       </template>
 
       <template id="tpl-binding-row">
-        <tr>
-          <td><span class="sh-badge mono" data-color="cyan" data-ref="loc"></span></td>
-          <td class="mono">
-            <div class="sh-ident-cell">
+        <label class="sh-bind-row">
+          <span class="sh-prop-main">
+            <span class="sh-ident-cell mono">
+              <span class="sh-badge mono" data-color="cyan" data-ref="loc"></span>
               <span class="sh-badge sh-req-prefix" data-ref="reqBadge"></span>
-              <span data-ref="name"></span>
-            </div>
-          </td>
-          <td class="mono" data-ref="type"></td>
-          <td><input type="text" name="binding-param" autocomplete="off" class="sh-input mono" data-ref="input" /></td>
-        </tr>
-      </template>
-
-      <template id="tpl-bound-row">
-        <tr>
-          <td><span class="sh-badge mono" data-color="cyan" data-ref="loc"></span></td>
-          <td class="mono">
-            <div class="sh-ident-cell">
-              <span class="sh-badge sh-req-prefix" data-ref="reqBadge"></span>
-              <span data-ref="name"></span>
-            </div>
-          </td>
-          <td class="mono" data-ref="val"></td>
-          <td><span class="sh-badge mono" data-ref="entity"></span></td>
-        </tr>
+              <strong class="sh-prop-name" data-ref="name"></strong>
+            </span>
+            <span class="sh-prop-type mono" data-ref="type"></span>
+          </span>
+          <input
+            spellcheck="false" autocorrect="off" autocapitalize="off"
+            type="text" name="binding-param" autocomplete="off" class="sh-input mono" data-ref="input" />
+        </label>
       </template>
 
       <template id="tpl-echo-view">
-        <div class="sh-scroll" data-ref="list">
-          <article class="sh-card">
-            <div class="sh-card-head">
-              <div class="sh-card-title">
-                <span class="sh-badge mono" data-ref="statusBadge"></span>
-                <span class="sh-badge mono" data-ref="dirLabel"></span>
-                <span class="mono" data-ref="opId"></span>
-                <span class="sh-badge mono" data-color="blue" data-ref="netBadge" hidden></span>
-              </div>
-              <button
-                type="button"
-                class="sh-btn primary"
-                data-ref="swReloadBtn"
-                data-action="reload-sw"
-                title="Service Worker bypassed on hard reload — click to reload and attach DevTools Network capture"
-                hidden
-              >
-                <span data-ref="swReloadIcon"></span>
-                <span>Attach SW</span>
-              </button>
+        <div class="sh-scroll sh-pane-surface" data-ref="list">
+          <div class="sh-card-head sh-mb-0">
+            <div class="sh-card-title">
+              <span class="sh-badge mono" data-ref="statusBadge"></span>
+              <span class="sh-badge mono" data-ref="dirLabel"></span>
+              <span class="mono" data-ref="opId"></span>
+              <span class="sh-badge mono" data-color="blue" data-ref="netBadge" hidden></span>
             </div>
-            <pre class="sh-editable sh-wire-pre mono" data-ref="wireFrame"></pre>
-            <div class="sh-wire-pre" data-ref="boundWrap" hidden>
-              <table class="sh-table">
-                <thead><tr><th scope="col">Slot</th><th scope="col">Name</th><th scope="col">Wire Value</th><th scope="col">Bound Entity</th></tr></thead>
-                <tbody data-ref="boundBody"></tbody>
-              </table>
-            </div>
-            <div class="sh-issues-stack" data-ref="issuesWrap" hidden></div>
-          </article>
-          <div class="sh-field-label sh-matrix-hdr" data-ref="matrixHeader"></div>
+            <button
+              type="button"
+              class="sh-btn primary"
+              data-ref="swReloadBtn"
+              data-action="reload-sw"
+              title="Service Worker bypassed on hard reload — click to reload and attach DevTools Network capture"
+              hidden
+            >
+              <span data-ref="swReloadIcon"></span>
+              <span>Attach SW</span>
+            </button>
+          </div>
+          <div class="sh-issues-stack" data-ref="issuesWrap" hidden></div>
+          <pre class="sh-editable sh-wire-pre sh-wire-fill sh-code mono" data-ref="wireFrame"></pre>
         </div>
       </template>
 

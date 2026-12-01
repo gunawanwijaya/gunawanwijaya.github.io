@@ -4,11 +4,11 @@
  */
 // @ts-check
 
-import { attachJsonHighlight } from "../core/highlight.js";
+import { attachJsonHighlight, setJsonDiagnostics } from "../core/highlight.js";
 import { cloneTemplate, create, mount } from "../core/mount.js";
 import { icon } from "../core/svg.js";
-import { applyReqPrefix, methodColor, statusColor } from "./cards.js";
-import { executeInterceptedNetworkFetch } from "./net.js";
+import { applyReqPrefix, methodColor } from "./cards.js";
+import { formatRequestSnippet } from "./snippets.js";
 
 /** @type {WeakMap<Element, number>} */
 const mountTokens = new WeakMap();
@@ -26,7 +26,6 @@ function paintColorSelect(wrapEl, badgeEl, label, color) {
 }
 
 /**
- * Collapse whitespace and clamp long option labels while keeping full copy in `title`.
  * @param {string} text
  * @param {number} [max]
  */
@@ -51,8 +50,8 @@ export async function mountComposerView(container, ctx) {
   const availWhs = mode === "auto" || mode === "webhook" ? whs : [];
 
   if (availOps.length === 0 && availWhs.length === 0) {
-    const empty = create("div", "sh-scroll");
-    empty.append(create("article", "sh-card", "No operations or webhooks declared in contract."));
+    const empty = create("div", "sh-scroll sh-pane-surface");
+    empty.append(create("p", "sh-muted-cell", "No operations or webhooks declared in contract."));
     container.replaceChildren(empty);
     return;
   }
@@ -70,144 +69,192 @@ export async function mountComposerView(container, ctx) {
   if (mountTokens.get(container) !== token) return;
 
   const seed = inspected.data;
-  const outcomes = Array.isArray(seed.outcomes) ? seed.outcomes : [];
-  const firstOkIdx = outcomes.findIndex((/** @type {any} */ o) => !o.isError);
-  let selectedOutcomeIdx = firstOkIdx >= 0 ? firstOkIdx : 0;
 
   /** @type {Map<string, HTMLInputElement>} */
   const bindingInputs = new Map();
-  let dispatching = false;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let validateTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let copyResetTimer = null;
+  let lastWireFrame = "";
 
-  /** @param {boolean} userInitiated */
-  const fireDispatch = async (userInitiated) => {
-    if (dispatching || mountTokens.get(container) !== token) return;
-    dispatching = true;
-    try {
-      /** @type {Record<string, string>} */
-      const bindings = {};
-      for (const [name, inp] of bindingInputs.entries()) bindings[name] = inp.value;
+  const collectDraft = () => {
+    /** @type {Record<string, string>} */
+    const bindings = {};
+    for (const [name, inp] of bindingInputs.entries()) bindings[name] = inp.value;
+    const authInput = /** @type {HTMLInputElement} */ (view.refs.authInput);
+    const authToken = !view.refs.authWrap.hidden ? authInput.value : "";
+    const bodyText = !view.refs.payloadWrap.hidden ? (view.refs.payloadEditor.textContent || "") : "";
+    return { authToken, bindings, bodyText };
+  };
 
-      const authInput = /** @type {HTMLInputElement} */ (view.refs.authInput);
-      const authToken = !view.refs.authWrap.hidden ? authInput.value : "";
-      const bodyText = !view.refs.payloadWrap.hidden ? (view.refs.payloadEditor.textContent || "") : "";
-
-      const res = await ctx.rpc("wire.dispatch", {
-        direction: activeDir,
-        opIdx: currentIdx,
-        draft: { authToken, bindings, bodyText }
-      });
-
-      const net = await executeInterceptedNetworkFetch(seed, bindings, authToken, bodyText, selectedOutcomeIdx);
-      if (mountTokens.get(container) === token) {
-        ctx.onDispatched({ ...res, net, userInitiated });
-      }
-    } finally {
-      dispatching = false;
+  /** @param {Array<{ severity: string, path: string, msg: string }>} issues */
+  const applyInputDiagnostics = (issues) => {
+    const list = Array.isArray(issues) ? issues : [];
+    if (!view.refs.payloadWrap.hidden) {
+      setJsonDiagnostics(view.refs.payloadEditor, list);
     }
+
+    const authInput = /** @type {HTMLInputElement} */ (view.refs.authInput);
+    const authIss = list.find((i) => i.path.startsWith("auth."));
+    if (authIss) {
+      authInput.dataset.diag = authIss.severity === "err" ? "err" : "warn";
+      authInput.title = authIss.msg;
+    } else {
+      delete authInput.dataset.diag;
+      authInput.title = "";
+    }
+
+    for (const b of seed.bindings || []) {
+      const inp = bindingInputs.get(b.name);
+      if (!inp) continue;
+      const prefix = `${b.in}.${b.name}`;
+      const hits = list.filter((i) => i.path === prefix || i.path.startsWith(prefix + "["));
+      if (hits.length > 0) {
+        inp.dataset.diag = hits.some((i) => i.severity === "err") ? "err" : "warn";
+        inp.title = hits.map((i) => i.msg).join("\n");
+      } else {
+        delete inp.dataset.diag;
+        inp.title = "";
+      }
+    }
+  };
+
+  const runLiveValidate = async () => {
+    if (mountTokens.get(container) !== token) return;
+    const draft = collectDraft();
+    if (typeof ctx.onSaveDraft === "function") ctx.onSaveDraft(draft);
+    const res = await ctx.rpc("wire.dispatch", {
+      direction: activeDir,
+      opIdx: currentIdx,
+      draft
+    });
+    if (mountTokens.get(container) !== token) return;
+
+    lastWireFrame = String(res.echo?.wireFrame || "");
+    applyInputDiagnostics(res.echo?.issues || []);
+    ctx.onDispatched({ ...res, net: null, userInitiated: false });
+  };
+
+  const copyRequest = async () => {
+    const fmtSelect = /** @type {HTMLSelectElement} */ (view.refs.copyFmt);
+    const fmt = /** @type {"curl" | "fetch" | "xhr" | "http"} */ (fmtSelect.value || "curl");
+    const draft = collectDraft();
+    if (!lastWireFrame) {
+      const res = await ctx.rpc("wire.dispatch", { direction: activeDir, opIdx: currentIdx, draft });
+      lastWireFrame = String(res.echo?.wireFrame || "");
+    }
+    const hostMatch = lastWireFrame.match(/^Host:\s*(\S+)/m);
+    const baseUrl = hostMatch ? "https://" + hostMatch[1] : "https://sandbox.shape.local";
+    const snippet = formatRequestSnippet(fmt, seed, baseUrl, draft, lastWireFrame);
+
+    try {
+      await navigator.clipboard.writeText(snippet);
+      const chk = icon("check");
+      if (chk) view.refs.copyIcon.replaceChildren(chk);
+      view.refs.copyLabel.textContent = "Copied";
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        const cp = icon("copy");
+        if (cp && view.refs.copyIcon) view.refs.copyIcon.replaceChildren(cp);
+        if (view.refs.copyLabel) view.refs.copyLabel.textContent = "Copy";
+      }, 1500);
+    } catch { /* clipboard unavailable */ }
   };
 
   const view = mount("tpl-composer", container, {
     handlers: {
-      dispatch: () => fireDispatch(true),
-      "pick-outcome": (_ev, btn) => {
-        selectedOutcomeIdx = Number(btn.dataset.outcomeIdx || 0);
-        for (const p of view.refs.outcomeStrip.children) {
-          p.setAttribute("aria-checked", String(p === btn));
+      "copy-request": () => copyRequest(),
+      "jump-body-schema": () => {
+        if (seed.bodyMeta?.node?.idx !== undefined && typeof ctx.onJumpNode === "function") {
+          ctx.onJumpNode(seed.bodyMeta.node.idx);
         }
       }
     }
   });
 
-  view.node.addEventListener("keydown", (ev) => {
-    if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
-      ev.preventDefault();
-      fireDispatch(true);
-    }
+  const copyFmtEl = /** @type {HTMLSelectElement} */ (view.refs.copyFmt);
+  const savedFmt = localStorage.getItem("shape-copy-fmt");
+  if (savedFmt === "curl" || savedFmt === "fetch" || savedFmt === "xhr" || savedFmt === "http") {
+    copyFmtEl.value = savedFmt;
+  }
+  copyFmtEl.addEventListener("change", () => {
+    localStorage.setItem("shape-copy-fmt", copyFmtEl.value);
   });
 
-  const sendSvg = icon(isHook ? "bolt" : "send");
-  if (sendSvg) view.refs.sendIcon.replaceChildren(sendSvg);
+  view.node.addEventListener("input", (ev) => {
+    if (ev.target === view.refs.picker || ev.target === copyFmtEl) return;
+    if (validateTimer) clearTimeout(validateTimer);
+    validateTimer = setTimeout(runLiveValidate, 120);
+  });
 
-  const caretA = icon("chevron");
-  if (caretA) view.refs.pickerCaret.replaceChildren(caretA);
+  const copySvg = icon("copy");
+  if (copySvg) view.refs.copyIcon.replaceChildren(copySvg);
 
   const activeOpColor = isHook ? "purple" : methodColor(seed.method);
-  view.refs.dirBadge.textContent = isHook ? "SYNTHETIC WEBHOOK" : "CLIENT REQUEST";
+  view.refs.dirBadge.textContent = isHook ? "HOOK " + String(seed.method) : String(seed.method);
   view.refs.dirBadge.dataset.color = activeOpColor;
+  view.refs.opTitle.textContent = seed.path;
 
-  paintColorSelect(
-    view.refs.pickerWrap,
-    view.refs.pickerBadge,
-    isHook ? "HOOK " + String(seed.method) : String(seed.method),
-    activeOpColor
-  );
-
-  const picker = /** @type {HTMLSelectElement} */ (view.refs.picker);
-  const selectedVal = (isHook ? "wh:" : "op:") + String(currentIdx);
-
-  /**
-   * @param {any} it
-   * @param {"op" | "wh"} kind
-   */
-  const makeOpOption = (it, kind) => {
-    const full = String(it.path) + " \u2014 " + String(it.id);
-    const opt = create("option", "", clampText(full, 84));
-    opt.title = full;
-    opt.value = kind + ":" + String(it.idx);
-    opt.dataset.color = kind === "wh" ? "purple" : methodColor(it.method);
-    opt.selected = opt.value === selectedVal;
-    return opt;
-  };
-
-  if (availOps.length > 0 && availWhs.length > 0) {
-    const opGroup = create("optgroup");
-    opGroup.label = "Client Operations (" + String(availOps.length) + ")";
-    for (const it of availOps) opGroup.append(makeOpOption(it, "op"));
-
-    const whGroup = create("optgroup");
-    whGroup.label = "Synthetic Webhooks (" + String(availWhs.length) + ")";
-    for (const it of availWhs) whGroup.append(makeOpOption(it, "wh"));
-
-    picker.append(opGroup, whGroup);
+  if (ctx.hidePicker && view.refs.pickerField) {
+    view.refs.pickerField.hidden = true;
   } else {
-    const singleList = availOps.length > 0 ? availOps : availWhs;
-    const prefix = availOps.length > 0 ? "op" : "wh";
-    for (const it of singleList) picker.append(makeOpOption(it, prefix));
+    const caretA = icon("chevron");
+    if (caretA) view.refs.pickerCaret.replaceChildren(caretA);
+
+    paintColorSelect(
+      view.refs.pickerWrap,
+      view.refs.pickerBadge,
+      isHook ? "HOOK " + String(seed.method) : String(seed.method),
+      activeOpColor
+    );
+
+    const picker = /** @type {HTMLSelectElement} */ (view.refs.picker);
+    const selectedVal = (isHook ? "wh:" : "op:") + String(currentIdx);
+
+    /**
+     * @param {any} it
+     * @param {"op" | "wh"} kind
+     */
+    const makeOpOption = (it, kind) => {
+      const full = String(it.path) + " \u2014 " + String(it.id);
+      const opt = create("option", "", clampText(full, 84));
+      opt.title = full;
+      opt.value = kind + ":" + String(it.idx);
+      opt.dataset.color = kind === "wh" ? "purple" : methodColor(it.method);
+      opt.selected = opt.value === selectedVal;
+      return opt;
+    };
+
+    if (availOps.length > 0 && availWhs.length > 0) {
+      const opGroup = create("optgroup");
+      opGroup.label = "Client Operations (" + String(availOps.length) + ")";
+      for (const it of availOps) opGroup.append(makeOpOption(it, "op"));
+
+      const whGroup = create("optgroup");
+      whGroup.label = "Synthetic Webhooks (" + String(availWhs.length) + ")";
+      for (const it of availWhs) whGroup.append(makeOpOption(it, "wh"));
+
+      picker.append(opGroup, whGroup);
+    } else {
+      const singleList = availOps.length > 0 ? availOps : availWhs;
+      const prefix = availOps.length > 0 ? "op" : "wh";
+      for (const it of singleList) picker.append(makeOpOption(it, prefix));
+    }
+
+    picker.addEventListener("change", () => {
+      const [kind, idxStr] = picker.value.split(":");
+      ctx.onSelectEntry(kind === "wh" ? "webhook" : "request", Number(idxStr));
+    });
   }
 
-  picker.addEventListener("change", () => {
-    const [kind, idxStr] = picker.value.split(":");
-    ctx.onSelectEntry(kind === "wh" ? "webhook" : "request", Number(idxStr));
-  });
-
-  // Count duplicate status codes so we only append media subtype when disambiguation is needed
-  /** @type {Map<string, number>} */
-  const codeFreq = new Map();
-  for (const o of outcomes) {
-    const k = String(o.code);
-    codeFreq.set(k, (codeFreq.get(k) || 0) + 1);
-  }
-
-  outcomes.forEach((/** @type {any} */ o, /** @type {number} */ idx) => {
-    const codeStr = String(o.code);
-    const dup = (codeFreq.get(codeStr) || 0) > 1 && o.mediaType;
-    const shortMedia = dup ? " " + String(o.mediaType).split("/").pop() : "";
-    const pill = create("button", "sh-pill mono", codeStr + shortMedia);
-    pill.type = "button";
-    pill.setAttribute("role", "radio");
-    pill.dataset.action = "pick-outcome";
-    pill.dataset.outcomeIdx = String(idx);
-    pill.dataset.color = statusColor(o.code, o.isError);
-    pill.setAttribute("aria-checked", String(idx === selectedOutcomeIdx));
-
-    const summary = String(o.summary || "Valid state").replace(/\s+/g, " ").trim();
-    const mediaPart = o.mediaType ? " (" + String(o.mediaType) + ")" : "";
-    pill.title = "HTTP " + codeStr + " \u2014 " + summary + mediaPart;
-    view.refs.outcomeStrip.append(pill);
-  });
+  const savedDraft = ctx.draft || null;
 
   if (seed.auth.length > 0) {
     view.refs.authLabel.textContent = "Auth Credential (" + seed.auth.join(" | ") + ")";
+    if (savedDraft?.authToken !== undefined) {
+      /** @type {HTMLInputElement} */ (view.refs.authInput).value = savedDraft.authToken;
+    }
     view.refs.authWrap.hidden = false;
   }
 
@@ -218,7 +265,9 @@ export async function mountComposerView(container, ctx) {
       const inp = /** @type {HTMLInputElement} */ (row.refs.input);
       inp.name = "binding-" + String(b.in) + "-" + String(b.name);
       inp.autocomplete = "off";
-      inp.value = seed.bindingDefaults[b.name] || "";
+      inp.value = savedDraft?.bindings?.[b.name] !== undefined
+        ? savedDraft.bindings[b.name]
+        : (seed.bindingDefaults[b.name] || "");
       inp.setAttribute("aria-label", String(b.in) + " parameter " + String(b.name));
       bindingInputs.set(b.name, inp);
       view.refs.bindingsBody.append(row.fragment);
@@ -227,12 +276,20 @@ export async function mountComposerView(container, ctx) {
   }
 
   if (seed.bodyMeta) {
-    view.refs.payloadLabel.textContent = "Plaintext Payload (" + String(seed.bodyMeta.mediaType) + ")";
+    view.refs.payloadLabel.textContent = "Payload (" + String(seed.bodyMeta.mediaType) + ")";
     applyReqPrefix(view.refs.payloadReq, Boolean(seed.bodyMeta.required));
+
+    if (seed.bodyMeta.node && view.refs.payloadSchemaBtn) {
+      const jumpIcon = icon("arrow-up-right");
+      if (jumpIcon) view.refs.payloadSchemaBtn.append(jumpIcon);
+      view.refs.payloadSchemaBtn.append(document.createTextNode(String(seed.bodyMeta.node.name)));
+      view.refs.payloadSchemaBtn.hidden = false;
+    }
+
     const editor = view.refs.payloadEditor;
     editor.setAttribute("contenteditable", "plaintext-only");
     editor.setAttribute("spellcheck", "false");
-    editor.textContent = seed.bodySeed;
+    editor.textContent = savedDraft?.bodyText !== undefined ? savedDraft.bodyText : seed.bodySeed;
     view.refs.payloadWrap.hidden = false;
     if (/json/i.test(String(seed.bodyMeta.mediaType || ""))) {
       attachJsonHighlight(editor);
@@ -241,6 +298,9 @@ export async function mountComposerView(container, ctx) {
 
   if (!ctx.hasDispatchedOnce) {
     ctx.markDispatchedOnce();
-    fireDispatch(false);
+    runLiveValidate();
+  } else {
+    lastWireFrame = String(ctx.initialWireFrame || "");
+    if (Array.isArray(ctx.initialIssues)) applyInputDiagnostics(ctx.initialIssues);
   }
 }

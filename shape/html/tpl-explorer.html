@@ -46,6 +46,7 @@
           <div class="sh-tree-col">
             <search class="sh-search-box" aria-label="Filter contract entities">
               <input
+                spellcheck="false" autocorrect="off" autocapitalize="off"
                 type="search"
                 name="explorer-filter"
                 autocomplete="off"
@@ -117,14 +118,14 @@
       </template>
 
       <template id="tpl-field-row">
-        <tr>
-          <td class="mono">
-            <div class="sh-ident-cell">
+        <div class="sh-prop-row">
+          <div class="sh-prop-main">
+            <div class="sh-ident-cell mono">
               <span class="sh-badge sh-req-prefix" data-ref="reqBadge"></span>
-              <strong data-ref="name"></strong>
+              <strong class="sh-prop-name" data-ref="name"></strong>
             </div>
-          </td>
-          <td data-ref="typeCell"></td>
-          <td class="sh-muted-cell" data-ref="notes"></td>
-        </tr>
+            <div class="sh-prop-type" data-ref="typeCell"></div>
+          </div>
+          <p class="sh-prop-notes" data-ref="notes" hidden></p>
+        </div>
       </template>

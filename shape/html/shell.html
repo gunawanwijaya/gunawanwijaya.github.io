@@ -129,7 +129,9 @@
       <div>
         <label class="sh-field-label" for="drawer-url">Load Contract URL or Local JSON / YAML</label>
         <div class="sh-url-row">
-          <input id="drawer-url" name="drawer-url" autocomplete="off" type="url" class="sh-input mono" placeholder="https://petstore3.swagger.io/api/v3/openapi.yaml" />
+          <input
+            spellcheck="false" autocorrect="off" autocapitalize="off"
+            id="drawer-url" name="drawer-url" autocomplete="off" type="url" class="sh-input mono" placeholder="https://petstore3.swagger.io/api/v3/openapi.yaml" />
           <button type="button" class="sh-btn primary" data-action="load-url">
             <span data-icon="download"></span>
             <span>Fetch</span>
@@ -141,7 +143,9 @@
           <strong class="sh-dropzone-title">Drop OpenAPI JSON / YAML here</strong>
           <span class="sh-dropzone-sub">or click to browse local files (first 200 chars peeked before load)</span>
         </label>
-        <input id="drawer-file" name="drawer-file" type="file" hidden accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml" />
+        <input
+          spellcheck="false" autocorrect="off" autocapitalize="off"
+          id="drawer-file" name="drawer-file" type="file" hidden accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml" />
 
         <div id="drawer-peek" class="sh-peek" hidden>
           <div class="sh-peek-head">

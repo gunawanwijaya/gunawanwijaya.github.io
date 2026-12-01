@@ -72,26 +72,86 @@
     border: 1px solid var(--sh-border);
     border-radius: 12px;
     padding: var(--sh-pad);
-    content-visibility: auto;
-    contain-intrinsic-size: auto 180px;
+    flex-shrink: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .sh-outcome [data-ref="schemaSlot"] > .sh-card {
+    border: none;
+    border-block-start: 1px solid var(--sh-border);
+    border-radius: 0;
+    padding: 0.85rem 0 0;
+    background: transparent;
   }
 
   .sh-card.sh-flash { animation: sh-card-flash 650ms cubic-bezier(0.2, 0, 0, 1); }
   .sh-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-block-end: 0.9rem; flex-wrap: wrap; }
-  .sh-card-title { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 0.98rem; flex-wrap: wrap; }
+  .sh-card-title { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 0.98rem; flex-wrap: wrap; min-inline-size: 0; overflow-wrap: anywhere; }
 
-  .sh-table {
-    inline-size: 100%;
-    border-collapse: collapse;
+  /* Flexbox property & parameter lists (responsive across desktop splits & mobile) */
+  .sh-prop-list {
+    display: flex;
+    flex-direction: column;
+    border-block-start: 1px solid var(--sh-border);
+  }
+
+  .sh-prop-row,
+  .sh-bind-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding-block: var(--sh-cell-py);
+    border-block-end: 1px solid var(--sh-border);
+    min-inline-size: 0;
+  }
+
+  .sh-prop-row[data-diag="err"] {
+    background: color-mix(in oklch, var(--sh-red) 8%, transparent);
+    padding-inline: 0.5rem;
+    border-radius: 6px;
+  }
+
+  .sh-prop-row[data-diag="warn"] {
+    background: color-mix(in oklch, var(--sh-amber) 8%, transparent);
+    padding-inline: 0.5rem;
+    border-radius: 6px;
+  }
+
+  .sh-prop-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+  }
+
+  .sh-prop-name {
     font-size: 13px;
+    overflow-wrap: anywhere;
+  }
 
-    & th, & td {
-      text-align: start;
-      padding: var(--sh-cell-py) var(--sh-cell-px);
-      border-block-end: 1px solid var(--sh-border);
-      vertical-align: middle;
-    }
-    & th { color: var(--sh-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .sh-prop-type {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: auto;
+    font-size: 12.5px;
+    color: var(--sh-muted);
+    flex-shrink: 0;
+  }
+
+  .sh-prop-notes {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sh-muted);
+    overflow-wrap: break-word;
+  }
+
+  .sh-bind-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
   }
 
   .sh-editable {
@@ -120,13 +180,34 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* CSS Custom Highlight API tokens (zero-DOM-mutation live editors) */
-  ::highlight(sh-tok-key)   { color: var(--tok-key); }
-  ::highlight(sh-tok-str)   { color: var(--tok-str); }
-  ::highlight(sh-tok-num)   { color: var(--tok-num); }
-  ::highlight(sh-tok-bool)  { color: var(--tok-bool); }
-  ::highlight(sh-tok-null)  { color: var(--tok-null); }
-  ::highlight(sh-tok-punct) { color: var(--tok-punct); }
+  .sh-wire-fill {
+    flex: 1 0 auto;
+    min-block-size: 120px;
+    margin: 0;
+  }
+
+  /* CSS Custom Highlight API tokens (zero-DOM-mutation live editors & read-only wire) */
+  ::highlight(sh-tok-key)    { color: var(--tok-key); }
+  ::highlight(sh-tok-str)    { color: var(--tok-str); }
+  ::highlight(sh-tok-num)    { color: var(--tok-num); }
+  ::highlight(sh-tok-bool)   { color: var(--tok-bool); }
+  ::highlight(sh-tok-null)   { color: var(--tok-null); }
+  ::highlight(sh-tok-punct)  { color: var(--tok-punct); }
+  ::highlight(sh-tok-method) { color: var(--tok-method); }
+  ::highlight(sh-tok-url)    { color: var(--tok-url); }
+  ::highlight(sh-tok-proto)  { color: var(--tok-proto); }
+  ::highlight(sh-tok-val)    { color: var(--tok-val); }
+
+  ::highlight(sh-diag-err) {
+    text-decoration: underline wavy var(--sh-red);
+    text-underline-offset: 2px;
+    background-color: color-mix(in oklch, var(--sh-red) 14%, transparent);
+  }
+  ::highlight(sh-diag-warn) {
+    text-decoration: underline wavy var(--sh-amber);
+    text-underline-offset: 2px;
+    background-color: color-mix(in oklch, var(--sh-amber) 14%, transparent);
+  }
 
   /* LSP semantic syntax tokens */
   .tok-key    { color: var(--tok-key); }

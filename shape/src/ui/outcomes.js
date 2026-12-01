@@ -4,42 +4,31 @@
  */
 // @ts-check
 
-import { highlightHttp } from "../core/highlight.js";
-import { cloneTemplate, create, mount } from "../core/mount.js";
+import { renderHighlightedWire } from "../core/highlight.js";
+import { create, mount } from "../core/mount.js";
 import { icon } from "../core/svg.js";
-import { applyReqPrefix, buildOutcomeCard } from "./cards.js";
-
-let echoInstanceSeq = 0;
 
 /**
  * @param {Element} container
  * @param {any} dispatchState
- * @param {(nodeIdx: number) => void} onJumpNode
+ * @param {(nodeIdx: number) => void} [_onJumpNode]
  */
-export function mountEchoOutcomesView(container, dispatchState, onJumpNode) {
+export function mountEchoOutcomesView(container, dispatchState, _onJumpNode) {
   if (!dispatchState || !dispatchState.echo) {
-    const empty = create("div", "sh-scroll");
-    empty.append(
-      create(
-        "article",
-        "sh-card",
-        "Send an Operation or Webhook over the local wire to inspect bindings, DevTools Network capture, and exclusive response outcomes."
-      )
-    );
+    const empty = create("div", "sh-scroll sh-pane-surface");
     container.replaceChildren(empty);
     return;
   }
 
-  const outcomeGroupName = "echo-outcomes-" + String(++echoInstanceSeq);
-  const { echo, seed, net } = dispatchState;
-  const errCount = echo.issues.filter((/** @type {any} */ i) => i.severity === "err").length;
-  const warnCount = echo.issues.filter((/** @type {any} */ i) => i.severity === "warn").length;
+  const { echo, net } = dispatchState;
+  const issues = Array.isArray(echo.issues) ? echo.issues : [];
+  const errCount = issues.filter((/** @type {any} */ i) => i.severity === "err").length;
+  const warnCount = issues.filter((/** @type {any} */ i) => i.severity === "warn").length;
   const isHook = echo.direction === "webhook";
 
   const view = mount("tpl-echo-view", container, {
     fields: {
-      opId: echo.opId,
-      matrixHeader: "Exclusive Outcome State Matrix (1 of " + String(seed.outcomes.length) + " returned per call)"
+      opId: echo.opId
     },
     handlers: {
       "reload-sw": () => location.reload()
@@ -49,32 +38,29 @@ export function mountEchoOutcomesView(container, dispatchState, onJumpNode) {
   const statusBadge = view.refs.statusBadge;
   if (errCount > 0) {
     statusBadge.dataset.color = "red";
-    statusBadge.title = `${errCount} contract ${errCount === 1 ? "error" : "errors"}`;
+    statusBadge.title = `${errCount} contract ${errCount === 1 ? "mismatch" : "mismatches"}`;
     const xSvg = icon("x", { label: statusBadge.title });
     if (xSvg) statusBadge.append(xSvg);
     statusBadge.append(document.createTextNode(String(errCount)));
   } else if (warnCount > 0) {
     statusBadge.dataset.color = "amber";
-    statusBadge.title = `Wire conformant (${warnCount} ${warnCount === 1 ? "warning" : "warnings"})`;
+    statusBadge.title = `${warnCount} contract ${warnCount === 1 ? "warning" : "warnings"}`;
     const alertSvg = icon("alert", { label: statusBadge.title });
     if (alertSvg) statusBadge.append(alertSvg);
     statusBadge.append(document.createTextNode(String(warnCount)));
   } else {
     statusBadge.dataset.color = "green";
-    statusBadge.title = "Wire conformant";
-    const okSvg = icon("check", { label: "Wire conformant" });
+    statusBadge.title = "Request wire conformant";
+    const okSvg = icon("check", { label: "Request wire conformant" });
     if (okSvg) statusBadge.append(okSvg);
   }
 
   const dirLabel = view.refs.dirLabel;
   dirLabel.dataset.color = isHook ? "purple" : "indigo";
-  dirLabel.title = isHook ? "Synthetic webhook echo" : "Client request echo";
+  dirLabel.title = isHook ? "Synthetic webhook payload" : "Client request";
   const dirSvg = icon(isHook ? "bolt" : "send");
   if (dirSvg) dirLabel.append(dirSvg);
   dirLabel.append(document.createTextNode(isHook ? "HOOK" : "REQ"));
-
-  view.refs.wireFrame.classList.add("sh-code");
-  view.refs.wireFrame.replaceChildren(highlightHttp(String(echo.wireFrame || "")));
 
   if (net) {
     if (net.intercepted) {
@@ -91,18 +77,8 @@ export function mountEchoOutcomesView(container, dispatchState, onJumpNode) {
     }
   }
 
-  if (echo.boundEntries.length > 0) {
-    for (const b of echo.boundEntries) {
-      const row = cloneTemplate("tpl-bound-row", { loc: b.loc, name: b.name, val: b.value, entity: b.entity });
-      applyReqPrefix(row.refs.reqBadge, Boolean(b.required));
-      row.refs.entity.dataset.color = b.ok ? "green" : "red";
-      view.refs.boundBody.append(row.fragment);
-    }
-    view.refs.boundWrap.hidden = false;
-  }
-
-  if (echo.issues.length > 0) {
-    for (const iss of echo.issues) {
+  if (issues.length > 0) {
+    for (const iss of issues) {
       const row = create("div", "sh-issue");
       row.dataset.color = iss.severity === "err" ? "red" : "amber";
       const issIcon = icon(iss.severity === "err" ? "x" : "alert");
@@ -115,22 +91,5 @@ export function mountEchoOutcomesView(container, dispatchState, onJumpNode) {
     view.refs.issuesWrap.hidden = false;
   }
 
-  const outcomes = Array.isArray(seed.outcomes) ? seed.outcomes : [];
-  const activeReplyIdx = Math.max(
-    0,
-    outcomes.findIndex((/** @type {any} */ o) => net && String(o.code) === String(net.selectedCode))
-  );
-  const canCollapse = outcomes.length > 1;
-
-  outcomes.forEach((/** @type {any} */ out, /** @type {number} */ idx) => {
-    const isSelectedReply = Boolean(net && String(out.code) === String(net.selectedCode));
-    view.refs.list.append(
-      buildOutcomeCard(out, onJumpNode, {
-        groupName: outcomeGroupName,
-        open: idx === activeReplyIdx,
-        isActiveReply: isSelectedReply,
-        collapsible: canCollapse
-      })
-    );
-  });
+  renderHighlightedWire(view.refs.wireFrame, String(echo.wireFrame || ""), issues);
 }

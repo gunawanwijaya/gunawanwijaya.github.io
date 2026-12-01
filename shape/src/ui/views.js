@@ -4,7 +4,15 @@
  */
 // @ts-check
 
-export { applyReqPrefix, buildNodeCard, buildOutcomeCard, kindColor, methodColor, statusColor } from "./cards.js";
+export {
+    applyReqPrefix,
+    buildNodeCard,
+    buildOutcomeCard,
+    kindColor,
+    methodColor,
+    statusColor,
+    syncRequestCardDiagnostics
+} from "./cards.js";
 export { mountComposerView } from "./composer.js";
 export { mountExplorerView } from "./explorer.js";
 export { mountEchoOutcomesView } from "./outcomes.js";
