@@ -41,10 +41,10 @@ describe("formatRequestSnippet", () => {
   it("encodes path/query params and escapes single quotes in cURL", () => {
     const out = formatRequestSnippet("curl", SAMPLE_SEED, "https://api.acme.internal/", SAMPLE_DRAFT, "");
     assert.match(out, /^curl -X POST 'https:\/\/api\.acme\.internal\/v2\/orders\/ord%2F42%3Fx\?dry_run=true'/);
-    assert.match(out, /-H 'Idempotency-Key: idem-001'/);
-    assert.match(out, /-H 'Cookie: session_id=sess_9'/);
-    assert.match(out, /-H 'Authorization: Bearer tok_abc\.123'/);
-    assert.match(out, /-H 'Content-Type: application\/json'/);
+    assert.match(out, /-H 'Idempotency-Key:idem-001'/);
+    assert.match(out, /-H 'Cookie:session_id=sess_9'/);
+    assert.match(out, /-H 'Authorization:Bearer tok_abc\.123'/);
+    assert.match(out, /-H 'Content-Type:application\/json'/);
     assert.match(out, /--data-raw '\{"note":"O'\\''Reilly","total":150000\}'/);
   });
 
