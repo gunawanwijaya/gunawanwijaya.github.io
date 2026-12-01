@@ -62,6 +62,7 @@ workspace = createWorkspaceController({
   setActiveView: (id) => activeViewSig.set(id),
   getSplit: splitModeSig,
   getIsMobile: isMobileSig,
+  getShapeRoot,
   rpc
 });
 
@@ -102,11 +103,14 @@ const intake = createContractIntake({
   }
 });
 
-window.addEventListener("hashchange", () => {
+window.addEventListener("popstate", () => {
+  const formation = formationSig();
   const viewParam = readHashParams().get("view");
-  const views = Array.isArray(formationSig()?.views) ? formationSig().views : [];
+  const views = Array.isArray(formation?.views) ? formation.views : [];
   if (viewParam && views.some((/** @type {any} */ v) => v.id === viewParam)) {
     activeViewSig.set(viewParam);
+  } else if (formation?.shell?.defaultView) {
+    activeViewSig.set(formation.shell.defaultView);
   }
   const meta = metaSig();
   if (meta) {
@@ -127,7 +131,7 @@ wire(document.body, {
   "select-view": (_ev, btn) => {
     if (!btn.dataset.view) return;
     activeViewSig.set(btn.dataset.view);
-    updateHash({ view: btn.dataset.view });
+    updateHash({ view: btn.dataset.view }, { push: true });
     transitionRender(workspace.render);
   },
   "cycle-split": () => {
@@ -218,6 +222,14 @@ mobileMQ.addEventListener("change", (e) => {
   }
 
   hydrateIcons(document);
+  document.addEventListener("focusin", (ev) => {
+    const el = ev.target;
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable)) {
+      el.spellcheck = false;
+      el.setAttribute("autocorrect", "off");
+      el.setAttribute("autocapitalize", "off");
+    }
+  });
   stampBuildFallback(import.meta.url);
   syncControls();
   await ensureWireServiceWorker();
