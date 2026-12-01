@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Gunawan Wijaya
+-->
+<html lang="en" data-theme="system" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Shape — Declarative Contract &amp; Graph Workbench</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f8fc" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0e14" />
+    <meta name="description" content="Zero-dependency declarative layout engine and sandboxed API contract workbench." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script src="./dist/boot.min.js"></script>
+    <link rel="stylesheet" href="./dist/shape.min.css" />
+    <link rel="modulepreload" href="./dist/shape.min.js" />
+    <script type="module" src="./dist/shape.min.js"></script>
+  </head>
+  <body>
+    <div id="top-progress" class="sh-top-progress" data-indeterminate="true" aria-hidden="true" hidden>
+      <div id="top-progress-bar" class="sh-top-progress-bar"></div>
+    </div>
+
+    <div
+      id="shape-app"
+      class="sh-shell"
+      data-rail="collapsed"
+      data-formation="./presets/openapi.shape.json"
+      data-src="./presets/sample-openapi.json"
+    >
+      <nav class="sh-rail" aria-label="Primary workbench views">
+        <div class="sh-rail-top">
+          <button
+            type="button"
+            class="sh-nav-btn sh-menu-toggle"
+            data-action="toggle-rail"
+            id="rail-toggle-btn"
+            aria-expanded="false"
+            aria-controls="rail-views"
+            title="Expand or collapse navigation"
+          >
+            <span class="sh-nav-icon" data-icon="menu"></span>
+            <span class="sh-nav-label">Menu</span>
+          </button>
+          <div class="sh-rail-group" id="rail-views" role="tablist" aria-label="Views"></div>
+        </div>
+        <div class="sh-rail-group sh-rail-bottom">
+          <button type="button" class="sh-nav-btn" data-action="cycle-split" id="rail-split-btn" title="Toggle split orientation (Left/Right or Top/Bottom)">
+            <span class="sh-nav-icon" data-icon="split"></span>
+            <span class="sh-nav-label">Flip Split</span>
+          </button>
+          <button type="button" class="sh-nav-btn" popovertarget="shape-drawer" title="Options &amp; Formation">
+            <span class="sh-nav-icon" data-icon="sliders"></span>
+            <span class="sh-nav-label">Options</span>
+          </button>
+        </div>
+      </nav>
+
+      <header class="sh-header">
+        <div class="sh-title-row">
+          <span class="sh-badge mono" id="hdr-protocol">shape@1.0</span>
+          <span class="sh-spec-title" id="hdr-title">Loading…</span>
+          <span class="sh-badge mono sh-hide-mobile" id="hdr-stats"></span>
+        </div>
+        <div class="sh-header-actions">
+          <button type="button" class="sh-btn sh-hide-mobile" data-action="cycle-split" title="Toggle split orientation">
+            <span data-icon="split"></span>
+            <span id="hdr-split-label">horizontal</span>
+          </button>
+          <button type="button" class="sh-btn" popovertarget="shape-drawer">
+            <span data-icon="sliders"></span>
+            <span>Options</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="workspace" class="sh-workspace" role="tabpanel" tabindex="-1" data-mode="single"></main>
+    </div>
+
+    <aside id="toast-stack" class="sh-toast-stack" aria-live="polite" aria-label="Recent wire dispatches"></aside>
+
+    <aside id="shape-drawer" class="sh-drawer" popover="auto" aria-label="Options and Formation">
+      <div class="sh-card-head sh-mb-0">
+        <strong class="sh-drawer-title">Options &amp; Formation</strong>
+        <button type="button" class="sh-btn" popovertarget="shape-drawer" popovertargetaction="hide">
+          <span data-icon="x"></span>
+          <span>Close</span>
+        </button>
+      </div>
+
+      <div>
+        <span class="sh-field-label" id="lbl-theme-group">Color Theme</span>
+        <div class="sh-seg" role="radiogroup" aria-labelledby="lbl-theme-group">
+          <button type="button" role="radio" data-action="set-theme" data-value="system" aria-checked="true">System</button>
+          <button type="button" role="radio" data-action="set-theme" data-value="light" aria-checked="false">Light</button>
+          <button type="button" role="radio" data-action="set-theme" data-value="dark" aria-checked="false">Dark</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="sh-field-label" id="lbl-split-group">Split Orientation</span>
+        <div class="sh-seg" role="radiogroup" aria-labelledby="lbl-split-group">
+          <button type="button" role="radio" data-action="set-split" data-value="horizontal" aria-checked="true">Left / Right</button>
+          <button type="button" role="radio" data-action="set-split" data-value="vertical" aria-checked="false">Top / Bottom</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="sh-field-label" id="lbl-density-group">Display Density</span>
+        <div class="sh-seg" role="radiogroup" aria-labelledby="lbl-density-group">
+          <button type="button" role="radio" data-action="set-density" data-value="comfortable" aria-checked="true">Comfort</button>
+          <button type="button" role="radio" data-action="set-density" data-value="compact" aria-checked="false">Compact</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="sh-field-label" for="drawer-url">Load Contract URL or Local JSON / YAML</label>
+        <div class="sh-url-row">
+          <input id="drawer-url" name="drawer-url" autocomplete="off" type="url" class="sh-input mono" placeholder="https://petstore3.swagger.io/api/v3/openapi.yaml" />
+          <button type="button" class="sh-btn primary" data-action="load-url">Fetch</button>
+        </div>
+        <input id="drawer-file" name="drawer-file" type="file" aria-label="Upload local OpenAPI JSON or YAML file" accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml" class="sh-input" />
+      </div>
+
+      <div>
+        <label class="sh-field-label" for="drawer-formation">Active .shape.json Formation</label>
+        <textarea id="drawer-formation" name="drawer-formation" class="sh-textarea sh-formation-area mono" rows="8" spellcheck="false"></textarea>
+        <button type="button" class="sh-btn sh-apply-btn" data-action="apply-formation">
+          Apply Formation Layout
+        </button>
+      </div>
+    </aside>
+
+    <div id="sh-defs" hidden>
+      <!-- @include defs -->
+    </div>
+  </body>
+</html>

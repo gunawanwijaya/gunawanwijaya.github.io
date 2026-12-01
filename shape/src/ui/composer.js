@@ -1,0 +1,214 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+// @ts-check
+
+import { cloneTemplate, create, mount } from "../core/mount.js";
+import { icon } from "../core/svg.js";
+import { applyReqPrefix, methodColor, statusColor } from "./cards.js";
+import { executeInterceptedNetworkFetch } from "./net.js";
+
+/** @type {WeakMap<Element, number>} */
+const mountTokens = new WeakMap();
+
+/**
+ * @param {HTMLElement} wrapEl
+ * @param {HTMLElement} badgeEl
+ * @param {string} label
+ * @param {string} color
+ */
+function paintColorSelect(wrapEl, badgeEl, label, color) {
+  wrapEl.dataset.color = color;
+  badgeEl.dataset.color = color;
+  badgeEl.textContent = label;
+}
+
+/**
+ * @param {Element} container
+ * @param {any} ctx
+ */
+export async function mountComposerView(container, ctx) {
+  const token = (mountTokens.get(container) || 0) + 1;
+  mountTokens.set(container, token);
+
+  const mode = ctx.mode || "auto";
+  const ops = Array.isArray(ctx.opList) ? ctx.opList : [];
+  const whs = Array.isArray(ctx.whList) ? ctx.whList : [];
+
+  const availOps = mode === "auto" || mode === "request" ? ops : [];
+  const availWhs = mode === "auto" || mode === "webhook" ? whs : [];
+
+  if (availOps.length === 0 && availWhs.length === 0) {
+    const empty = create("div", "sh-scroll");
+    empty.append(create("article", "sh-card", "No operations or webhooks declared in contract."));
+    container.replaceChildren(empty);
+    return;
+  }
+
+  let activeDir = ctx.activeDir === "webhook" ? "webhook" : "request";
+  if (activeDir === "webhook" && availWhs.length === 0) activeDir = "request";
+  if (activeDir === "request" && availOps.length === 0) activeDir = "webhook";
+
+  const isHook = activeDir === "webhook";
+  const activePool = isHook ? availWhs : availOps;
+  const rawIdx = isHook ? (ctx.whIdx || 0) : (ctx.reqIdx || 0);
+  const currentIdx = Math.min(rawIdx, activePool.length - 1);
+
+  const inspected = await ctx.rpc("inspect", { refKind: isHook ? "webhook" : "operation", refIdx: currentIdx });
+  if (mountTokens.get(container) !== token) return;
+
+  const seed = inspected.data;
+  /** @type {Map<string, HTMLInputElement>} */
+  const bindingInputs = new Map();
+  let dispatching = false;
+
+  /** @param {boolean} userInitiated */
+  const fireDispatch = async (userInitiated) => {
+    if (dispatching || mountTokens.get(container) !== token) return;
+    dispatching = true;
+    try {
+      /** @type {Record<string, string>} */
+      const bindings = {};
+      for (const [name, inp] of bindingInputs.entries()) bindings[name] = inp.value;
+
+      const authInput = /** @type {HTMLInputElement} */ (view.refs.authInput);
+      const outcomePicker = /** @type {HTMLSelectElement} */ (view.refs.outcomePicker);
+      const authToken = !view.refs.authWrap.hidden ? authInput.value : "";
+      const bodyText = !view.refs.payloadWrap.hidden ? (view.refs.payloadEditor.textContent || "") : "";
+      const chosenOutcomeIdx = Number(outcomePicker.value || 0);
+
+      const res = await ctx.rpc("wire.dispatch", {
+        direction: activeDir,
+        opIdx: currentIdx,
+        draft: { authToken, bindings, bodyText }
+      });
+
+      const net = await executeInterceptedNetworkFetch(seed, bindings, authToken, bodyText, chosenOutcomeIdx);
+      if (mountTokens.get(container) === token) {
+        ctx.onDispatched({ ...res, net, userInitiated });
+      }
+    } finally {
+      dispatching = false;
+    }
+  };
+
+  const view = mount("tpl-composer", container, {
+    handlers: { dispatch: () => fireDispatch(true) }
+  });
+
+  const sendSvg = icon(isHook ? "bolt" : "send");
+  if (sendSvg) view.refs.sendIcon.replaceChildren(sendSvg);
+
+  const caretA = icon("chevron");
+  const caretB = icon("chevron");
+  if (caretA) view.refs.pickerCaret.replaceChildren(caretA);
+  if (caretB) view.refs.outcomeCaret.replaceChildren(caretB);
+
+  const activeOpColor = isHook ? "purple" : methodColor(seed.method);
+  view.refs.dirBadge.textContent = isHook ? "SYNTHETIC WEBHOOK" : "CLIENT REQUEST";
+  view.refs.dirBadge.dataset.color = activeOpColor;
+
+  paintColorSelect(
+    view.refs.pickerWrap,
+    view.refs.pickerBadge,
+    isHook ? "HOOK " + String(seed.method) : String(seed.method),
+    activeOpColor
+  );
+
+  const picker = /** @type {HTMLSelectElement} */ (view.refs.picker);
+  const selectedVal = (isHook ? "wh:" : "op:") + String(currentIdx);
+
+  /**
+   * @param {any} it
+   * @param {"op" | "wh"} kind
+   */
+  const makeOpOption = (it, kind) => {
+    const opt = create("option", "", String(it.path) + " \u2014 " + String(it.id));
+    opt.value = kind + ":" + String(it.idx);
+    opt.dataset.color = kind === "wh" ? "purple" : methodColor(it.method);
+    opt.selected = opt.value === selectedVal;
+    return opt;
+  };
+
+  if (availOps.length > 0 && availWhs.length > 0) {
+    const opGroup = create("optgroup");
+    opGroup.label = "Client Operations (" + String(availOps.length) + ")";
+    for (const it of availOps) opGroup.append(makeOpOption(it, "op"));
+
+    const whGroup = create("optgroup");
+    whGroup.label = "Synthetic Webhooks (" + String(availWhs.length) + ")";
+    for (const it of availWhs) whGroup.append(makeOpOption(it, "wh"));
+
+    picker.append(opGroup, whGroup);
+  } else {
+    const singleList = availOps.length > 0 ? availOps : availWhs;
+    const prefix = availOps.length > 0 ? "op" : "wh";
+    for (const it of singleList) picker.append(makeOpOption(it, prefix));
+  }
+
+  picker.addEventListener("change", () => {
+    const [kind, idxStr] = picker.value.split(":");
+    ctx.onSelectEntry(kind === "wh" ? "webhook" : "request", Number(idxStr));
+  });
+
+  const outcomePicker = /** @type {HTMLSelectElement} */ (view.refs.outcomePicker);
+  const outcomes = Array.isArray(seed.outcomes) ? seed.outcomes : [];
+
+  outcomes.forEach((/** @type {any} */ o, /** @type {number} */ idx) => {
+    const summaryPart = o.summary || "Valid state";
+    const mediaPart = o.mediaType ? " (" + String(o.mediaType) + ")" : "";
+    const opt = create("option", "", String(summaryPart) + mediaPart);
+    opt.value = String(idx);
+    opt.dataset.color = statusColor(o.code, o.isError);
+    outcomePicker.append(opt);
+  });
+
+  const syncOutcomeColor = () => {
+    const chosen = outcomes[Number(outcomePicker.value || 0)] || outcomes[0];
+    if (!chosen) {
+      paintColorSelect(view.refs.outcomeWrap, view.refs.outcomeBadge, "HTTP 200", "green");
+      return;
+    }
+    paintColorSelect(
+      view.refs.outcomeWrap,
+      view.refs.outcomeBadge,
+      "HTTP " + String(chosen.code),
+      statusColor(chosen.code, chosen.isError)
+    );
+  };
+  syncOutcomeColor();
+  outcomePicker.addEventListener("change", syncOutcomeColor);
+
+  if (seed.auth.length > 0) {
+    view.refs.authLabel.textContent = "Auth Credential (" + seed.auth.join(" | ") + ")";
+    view.refs.authWrap.hidden = false;
+  }
+
+  if (seed.bindings.length > 0) {
+    for (const b of seed.bindings) {
+      const row = cloneTemplate("tpl-binding-row", { loc: b.in, name: b.name, type: b.typeName });
+      applyReqPrefix(row.refs.reqBadge, Boolean(b.required));
+      const inp = /** @type {HTMLInputElement} */ (row.refs.input);
+      inp.name = "binding-" + String(b.in) + "-" + String(b.name);
+      inp.autocomplete = "off";
+      inp.value = seed.bindingDefaults[b.name] || "";
+      inp.setAttribute("aria-label", String(b.in) + " parameter " + String(b.name));
+      bindingInputs.set(b.name, inp);
+      view.refs.bindingsBody.append(row.fragment);
+    }
+    view.refs.bindingsWrap.hidden = false;
+  }
+
+  if (seed.bodyMeta) {
+    view.refs.payloadLabel.textContent = "Plaintext Payload (" + String(seed.bodyMeta.mediaType) + ")";
+    applyReqPrefix(view.refs.payloadReq, Boolean(seed.bodyMeta.required));
+    view.refs.payloadEditor.textContent = seed.bodySeed;
+    view.refs.payloadWrap.hidden = false;
+  }
+
+  if (!ctx.hasDispatchedOnce) {
+    ctx.markDispatchedOnce();
+    fireDispatch(false);
+  }
+}

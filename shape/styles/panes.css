@@ -1,0 +1,176 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+@layer panes {
+  .sh-workspace {
+    grid-area: workspace;
+    display: grid;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+    outline: none;
+
+    &[data-mode="single"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    &[data-mode="split-horizontal"] {
+      grid-template-columns: minmax(220px, 47fr) 7px minmax(240px, 53fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    &[data-mode="split-vertical"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(150px, 50fr) 7px minmax(150px, 50fr);
+    }
+
+    @media (max-width: 780px) {
+      &[data-mode="split-horizontal"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: minmax(180px, 1fr) 7px minmax(180px, 1fr) !important;
+      }
+    }
+  }
+
+  .sh-pane {
+    container-type: inline-size;
+    container-name: pane;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+    background: var(--sh-bg);
+  }
+
+  /* Recursive binary split node for N-pane formations */
+  .sh-split {
+    display: grid;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    inline-size: 100%;
+    overflow: hidden;
+    grid-template-columns: minmax(160px, 50fr) 7px minmax(180px, 50fr);
+    grid-template-rows: minmax(0, 1fr);
+
+    &[data-axis="row"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(120px, 50fr) 7px minmax(140px, 50fr);
+    }
+
+    @media (max-width: 780px) {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(160px, 1fr) 7px minmax(160px, 1fr) !important;
+    }
+  }
+
+  .sh-resizer {
+    position: relative;
+    background: var(--sh-panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    z-index: 6;
+    outline: none;
+    cursor: col-resize;
+    border-inline: 1px solid var(--sh-border);
+    transition: background 120ms ease, border-color 120ms ease;
+
+    &::after {
+      content: "";
+      border-radius: 999px;
+      background: color-mix(in oklch, var(--sh-muted) 50%, transparent);
+      inline-size: 3px;
+      block-size: 30px;
+      transition: background 120ms ease;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[data-dragging="true"] {
+      background: var(--sh-accent-soft);
+      border-color: color-mix(in oklch, var(--sh-accent) 45%, transparent);
+    }
+
+    &:hover::after,
+    &:focus-visible::after,
+    &[data-dragging="true"]::after {
+      background: var(--sh-accent);
+    }
+  }
+
+  .sh-resizer[data-axis="row"] {
+    cursor: row-resize;
+    border-inline: none;
+    border-block: 1px solid var(--sh-border);
+
+    &::after {
+      inline-size: 30px;
+      block-size: 3px;
+    }
+  }
+
+  body[data-resizing="col"],
+  body[data-resizing="col"] * {
+    cursor: col-resize !important;
+    user-select: none !important;
+  }
+
+  body[data-resizing="row"],
+  body[data-resizing="row"] * {
+    cursor: row-resize !important;
+    user-select: none !important;
+  }
+
+  .sh-explorer {
+    display: grid;
+    grid-template-columns: minmax(200px, 34fr) 7px minmax(240px, 66fr);
+    grid-template-rows: minmax(0, 1fr);
+    block-size: 100%;
+    min-block-size: 0;
+
+    &[data-split="vertical"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(150px, 42fr) 7px minmax(180px, 58fr);
+    }
+
+    @container pane (inline-size < 680px) {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(150px, 42fr) 7px minmax(180px, 58fr) !important;
+    }
+  }
+
+  .sh-explorer .sh-resizer {
+    @container pane (inline-size < 680px) {
+      cursor: row-resize;
+      border-inline: none;
+      border-block: 1px solid var(--sh-border);
+
+      &::after {
+        inline-size: 30px;
+        block-size: 3px;
+      }
+    }
+  }
+
+  .sh-tree-col {
+    background: var(--sh-panel);
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .sh-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--sh-pad);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sh-gap);
+    min-inline-size: 0;
+  }
+}

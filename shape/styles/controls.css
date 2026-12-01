@@ -1,0 +1,202 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+@layer components {
+  .sh-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    font-weight: 700;
+    background: var(--sh-panel-alt);
+    color: var(--sh-muted);
+    border: 1px solid var(--sh-border);
+    white-space: nowrap;
+
+    &[data-color] {
+      color: var(--c-fg);
+      background: color-mix(in oklch, var(--c-fg) 15%, transparent);
+      border-color: color-mix(in oklch, var(--c-fg) 34%, transparent);
+    }
+  }
+
+  .sh-btn {
+    appearance: none;
+    border: 1px solid var(--sh-border);
+    background: var(--sh-panel-alt);
+    color: var(--sh-text);
+    padding: 0.46rem 0.85rem;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+
+    &:hover { border-color: var(--sh-accent); color: var(--sh-accent); }
+    &.primary {
+      background: var(--sh-blue);
+      border-color: var(--sh-blue);
+      color: light-dark(#ffffff, #0b0e14);
+      & .sh-icon {
+        --icon-stroke: currentColor;
+        --icon-fill: color-mix(in oklch, currentColor 24%, transparent);
+      }
+    }
+  }
+
+  .sh-ref-btn {
+    appearance: none;
+    border: 1px solid color-mix(in oklch, var(--sh-indigo) 38%, transparent);
+    background: color-mix(in oklch, var(--sh-indigo) 14%, transparent);
+    color: var(--sh-indigo);
+    padding: 0.16rem 0.55rem;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.25;
+    cursor: pointer;
+    &:hover { border-color: var(--sh-indigo); }
+  }
+
+  .sh-input, .sh-select, .sh-textarea {
+    inline-size: 100%;
+    background: var(--sh-panel-alt);
+    color: var(--sh-text);
+    border: 1px solid var(--sh-border);
+    border-radius: 8px;
+    padding: 0.52rem 0.75rem;
+    font: inherit;
+    outline: none;
+    &:focus { border-color: var(--sh-accent); }
+  }
+
+  .sh-color-select {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.5rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid var(--sh-border);
+    background: var(--sh-panel-alt);
+    min-inline-size: 0;
+    transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+
+    &[data-color] {
+      border-color: color-mix(in oklch, var(--c-fg) 38%, var(--sh-border));
+      background: color-mix(in oklch, var(--c-fg) 8%, var(--sh-panel-alt));
+    }
+    &:hover { border-color: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 62%, var(--sh-border)); }
+    &:focus-within {
+      border-color: var(--c-fg, var(--sh-accent));
+      box-shadow: 0 0 0 2px color-mix(in oklch, var(--c-fg, var(--sh-accent)) 20%, transparent);
+    }
+
+    & .sh-select {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0.5rem 0.15rem;
+      flex: 1;
+      min-inline-size: 0;
+      cursor: pointer;
+      font-size: 12.5px;
+      text-overflow: ellipsis;
+    }
+    & .sh-select option, & .sh-select optgroup { background: var(--sh-panel); color: var(--sh-text); font-weight: 500; }
+    & .sh-select optgroup { color: var(--sh-muted); font-weight: 700; }
+  }
+
+  .sh-select-caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--c-fg, var(--sh-muted));
+    flex-shrink: 0;
+    & .sh-icon { --icon-size: 15px; --icon-fill: transparent; }
+  }
+
+  @supports (appearance: base-select) {
+    .sh-color-select .sh-select { appearance: base-select; &::picker-icon { display: none; } }
+    .sh-color-select .sh-select::picker(select) {
+      appearance: base-select;
+      background: var(--sh-panel);
+      border: 1px solid var(--sh-border);
+      border-radius: 10px;
+      padding: 0.35rem;
+      color: var(--sh-text);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.34);
+    }
+    .sh-color-select .sh-select option {
+      border-radius: 6px;
+      padding: 0.42rem 0.6rem;
+      margin-block: 1px;
+      font-size: 12.5px;
+      &[data-color]::before {
+        content: "";
+        display: inline-block;
+        inline-size: 8px;
+        block-size: 8px;
+        border-radius: 999px;
+        background: var(--c-fg);
+        box-shadow: 0 0 0 2px color-mix(in oklch, var(--c-fg) 26%, transparent);
+        margin-inline-end: 0.55rem;
+        flex-shrink: 0;
+      }
+      &:hover { background: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 14%, var(--sh-panel-alt)); }
+      &:checked { background: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 18%, transparent); color: var(--c-fg, var(--sh-text)); font-weight: 700; }
+    }
+  }
+
+  .sh-pills { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  .sh-pill {
+    appearance: none;
+    border: 1px solid var(--sh-border);
+    background: transparent;
+    color: var(--sh-muted);
+    padding: 0.24rem 0.62rem;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1.25;
+    font-weight: 600;
+    cursor: pointer;
+    &[aria-pressed="true"] {
+      background: var(--sh-accent-soft);
+      color: var(--sh-accent);
+      border-color: color-mix(in oklch, var(--sh-accent) 34%, transparent);
+    }
+  }
+
+  .sh-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    background: var(--sh-panel-alt);
+    padding: 4px;
+    border-radius: 9px;
+    border: 1px solid var(--sh-border);
+    & button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--sh-muted);
+      padding: 0.42rem 0.55rem;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 12.5px;
+      line-height: 1.25;
+      font-weight: 600;
+      cursor: pointer;
+      &[aria-checked="true"], &[aria-pressed="true"] { background: var(--sh-panel); color: var(--sh-text); }
+    }
+  }
+}

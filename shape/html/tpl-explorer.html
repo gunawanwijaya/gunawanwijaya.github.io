@@ -1,0 +1,127 @@
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Gunawan Wijaya
+-->
+      <template id="tpl-nav-btn">
+        <button type="button" class="sh-nav-btn" role="tab" aria-controls="workspace" data-action="select-view">
+          <span class="sh-nav-icon" data-ref="icon"></span>
+          <span class="sh-nav-label" data-ref="label"></span>
+        </button>
+      </template>
+
+      <template id="tpl-toast">
+        <article class="sh-toast">
+          <button
+            type="button"
+            class="sh-toast-main"
+            data-action="inspect-toast"
+            title="Click to restore and inspect this wire snapshot"
+          >
+            <span class="sh-toast-row">
+              <span class="sh-ident-cell sh-truncate">
+                <span class="sh-badge mono" data-ref="method"></span>
+                <strong class="mono sh-truncate" data-ref="path"></strong>
+              </span>
+              <span class="sh-badge mono" data-ref="httpBadge"></span>
+            </span>
+            <span class="sh-toast-row">
+              <span class="sh-badge mono" data-ref="verdict"></span>
+              <span class="sh-toast-meta mono sh-truncate" data-ref="meta"></span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="sh-toast-close"
+            data-action="dismiss-toast"
+            aria-label="Dismiss wire receipt"
+            title="Dismiss"
+          >
+            <span data-icon="x"></span>
+          </button>
+        </article>
+      </template>
+
+      <template id="tpl-explorer">
+        <section class="sh-explorer" data-split="horizontal">
+          <div class="sh-tree-col">
+            <search class="sh-search-box" aria-label="Filter contract entities">
+              <input
+                type="search"
+                name="explorer-filter"
+                autocomplete="off"
+                class="sh-input"
+                data-ref="search"
+                aria-label="Search endpoints, operations, and schemas"
+                placeholder="Filter endpoints, operations, schemas…"
+              />
+              <div class="sh-pills" data-ref="pills" role="toolbar" aria-label="Entity category filter"></div>
+            </search>
+            <div class="sh-vtree" data-ref="viewport" role="listbox" aria-label="Contract entities">
+              <div class="sh-vtree-spacer" data-ref="spacer"></div>
+            </div>
+          </div>
+          <div
+            class="sh-resizer"
+            data-ref="resizer"
+            role="separator"
+            tabindex="0"
+            aria-label="Resize explorer tree and inspector panes (double-click to reset)"
+            title="Drag to resize · Double-click to reset"
+          ></div>
+          <div class="sh-scroll" data-ref="detail"></div>
+        </section>
+      </template>
+
+      <template id="tpl-vtree-row">
+        <div class="sh-vtree-row" role="option" data-action="pick-row">
+          <span class="sh-badge mono" data-ref="badge"></span>
+          <span class="sh-vtree-label mono" data-ref="label"></span>
+        </div>
+      </template>
+
+      <template id="tpl-op-summary">
+        <article class="sh-card">
+          <div class="sh-card-head">
+            <div class="sh-card-title">
+              <span class="sh-badge mono" data-ref="method"></span>
+              <span class="mono" data-ref="path"></span>
+              <span class="sh-badge mono" data-color="indigo" data-ref="opId"></span>
+            </div>
+            <button type="button" class="sh-btn primary" data-ref="openBtn" data-action="open-composer"></button>
+          </div>
+          <p class="sh-muted-copy" data-ref="summary"></p>
+          <div class="sh-wrap-row" data-ref="metaBadges"></div>
+        </article>
+      </template>
+
+      <template id="tpl-node-card">
+        <article class="sh-card">
+          <div class="sh-card-head">
+            <div class="sh-card-title">
+              <span class="sh-badge mono" data-ref="roleBadge" hidden></span>
+              <span class="sh-badge" data-ref="kind"></span>
+              <span class="mono" data-ref="name"></span>
+            </div>
+            <div class="sh-wrap-row-tight" data-ref="facets"></div>
+          </div>
+          <p class="sh-muted-copy" data-ref="summary" hidden></p>
+          <div data-ref="body"></div>
+          <div class="sh-sample-wrap" data-ref="sampleWrap" hidden>
+            <span class="sh-field-label">Deterministic Shape Projection</span>
+            <pre class="sh-editable mono" data-ref="sample"></pre>
+          </div>
+        </article>
+      </template>
+
+      <template id="tpl-field-row">
+        <tr>
+          <td class="mono">
+            <div class="sh-ident-cell">
+              <span class="sh-badge sh-req-prefix" data-ref="reqBadge"></span>
+              <strong data-ref="name"></strong>
+            </div>
+          </td>
+          <td data-ref="typeCell"></td>
+          <td class="sh-muted-cell" data-ref="notes"></td>
+        </tr>
+      </template>

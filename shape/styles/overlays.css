@@ -1,0 +1,110 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+@layer overlays {
+  .sh-toast-stack {
+    position: fixed;
+    inset-block-end: 1rem;
+    inset-inline-end: 1rem;
+    z-index: 55;
+    inline-size: min(360px, calc(100vw - 2rem));
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    pointer-events: none;
+
+    @media (max-width: 780px) {
+      inset-block-end: calc(70px + env(safe-area-inset-bottom));
+    }
+  }
+
+  .sh-toast {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    background: color-mix(in oklch, var(--sh-panel) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--sh-border);
+    border-inline-start: 3px solid var(--c-fg, var(--sh-accent));
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.26);
+    overflow: hidden;
+    animation: sh-toast-in 180ms cubic-bezier(0.2, 0, 0, 1);
+
+    &:hover { border-color: color-mix(in oklch, var(--c-fg, var(--sh-accent)) 55%, var(--sh-border)); }
+  }
+
+  .sh-toast-main {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--sh-text);
+    padding: 0.6rem 0.75rem;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+    min-inline-size: 0;
+
+    &:hover { background: color-mix(in oklch, var(--sh-panel-alt) 55%, transparent); }
+  }
+
+  .sh-toast-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-inline-size: 0; }
+  .sh-toast-meta { font-size: 11px; color: var(--sh-muted); }
+
+  .sh-toast-close {
+    appearance: none;
+    border: none;
+    border-inline-start: 1px solid color-mix(in oklch, var(--sh-border) 60%, transparent);
+    background: transparent;
+    color: var(--sh-muted);
+    padding-inline: 0.65rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover { color: var(--sh-text); background: var(--sh-panel-alt); }
+  }
+
+  @keyframes sh-toast-in {
+    from { opacity: 0; translate: 0 10px; }
+    to   { opacity: 1; translate: 0 0; }
+  }
+
+  .sh-drawer[popover] {
+    margin: 0;
+    inset: 0 0 0 auto;
+    inline-size: min(410px, 92vw);
+    block-size: 100dvh;
+    border: none;
+    border-inline-start: 1px solid var(--sh-border);
+    background: var(--sh-panel);
+    color: var(--sh-text);
+    padding: 1.35rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    translate: 100% 0;
+    transition: translate 200ms cubic-bezier(0.2, 0, 0, 1), display 200ms allow-discrete, overlay 200ms allow-discrete;
+
+    &:not(:popover-open) { display: none; }
+    &:popover-open { translate: 0 0; @starting-style { translate: 100% 0; } }
+    &::backdrop { background: rgb(5 10 18 / 0.48); backdrop-filter: blur(2px); }
+  }
+
+  .sh-field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--sh-muted);
+    margin-block-end: 0.4rem;
+    text-transform: uppercase;
+  }
+}

@@ -1,0 +1,61 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+@layer components {
+  .sh-loading-center { justify-content: center; align-items: center; }
+  .sh-loading-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .sh-loading-title { display: flex; align-items: center; gap: 0.6rem; min-inline-size: 0; }
+  .sh-loading-wrap { margin: auto; inline-size: min(440px, 90%); display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .sh-top-progress {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 3px;
+    z-index: 60;
+    background: color-mix(in oklch, var(--sh-accent) 18%, transparent);
+    overflow: hidden;
+  }
+
+  .sh-top-progress-bar { block-size: 100%; inline-size: 100%; background: var(--sh-accent); transform-origin: left center; }
+  .sh-top-progress[data-indeterminate="true"] .sh-top-progress-bar { inline-size: 38%; animation: sh-indeterminate 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+  .sh-progress {
+    appearance: none;
+    -webkit-appearance: none;
+    inline-size: 100%;
+    block-size: 8px;
+    border-radius: 999px;
+    background: var(--sh-panel-alt);
+    border: 1px solid var(--sh-border);
+    overflow: hidden;
+    &::-webkit-progress-bar { background: transparent; }
+    &::-webkit-progress-value { background: var(--sh-accent); border-radius: inherit; }
+    &::-moz-progress-bar { background: var(--sh-accent); border-radius: inherit; }
+    &:indeterminate {
+      background: linear-gradient(90deg, var(--sh-panel-alt) 0%, var(--sh-accent) 50%, var(--sh-panel-alt) 100%);
+      background-size: 200% 100%;
+      animation: sh-progress-shimmer 1.15s linear infinite;
+    }
+    &:indeterminate::-webkit-progress-bar, &:indeterminate::-moz-progress-bar { background: transparent; }
+  }
+
+  .sh-spinner {
+    inline-size: 16px;
+    block-size: 16px;
+    border: 2.2px solid color-mix(in oklch, var(--sh-accent) 28%, transparent);
+    border-block-start-color: var(--sh-accent);
+    border-radius: 50%;
+    animation: sh-spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes sh-spin { to { rotate: 360deg; } }
+  @keyframes sh-indeterminate { 0% { translate: -110% 0; } 100% { translate: 290% 0; } }
+  @keyframes sh-progress-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes sh-card-flash {
+    0%   { border-color: var(--sh-accent); box-shadow: 0 0 0 3px var(--sh-accent-soft); }
+    100% { border-color: var(--sh-border); box-shadow: 0 0 0 0 transparent; }
+  }
+}

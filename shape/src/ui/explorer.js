@@ -1,0 +1,164 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+// @ts-check
+
+import { cloneTemplate, create, mount, wire } from "../core/mount.js";
+import { buildNodeCard, buildOutcomeCard, methodColor } from "./cards.js";
+import { attachSplitResizer } from "./resizer.js";
+import { createVirtualTree } from "./vtree.js";
+
+let explorerInstanceSeq = 0;
+
+/**
+ * @param {Element} container
+ * @param {any} ctx
+ */
+export function mountExplorerView(container, ctx) {
+  const outcomeGroupName = "explorer-outcomes-" + String(++explorerInstanceSeq);
+
+  const view = mount("tpl-explorer", container, {
+    handlers: {
+      "filter-group": (_ev, btn) => {
+        ctx.group = btn.dataset.group;
+        for (const p of view.refs.pills.children) {
+          p.setAttribute("aria-pressed", String(p === btn));
+        }
+        view.refs.viewport.scrollTop = 0;
+        tree.refreshWindow(true);
+      },
+      "pick-row": (_ev, rowEl) => {
+        const item = tree.getRowAtSlot(Number(rowEl.dataset.slot));
+        if (!item) return;
+        ctx.onSelectRow(item);
+        tree.paintPool();
+        inspectTarget(item.refKind, item.refIdx);
+      }
+    }
+  });
+
+  const splitMode = ctx.splitMode === "vertical" ? "vertical" : "horizontal";
+  view.node.dataset.split = splitMode;
+
+  const searchInput = /** @type {HTMLInputElement} */ (view.refs.search);
+  searchInput.value = ctx.query || "";
+
+  const groups = ["all", ...(ctx.groups || ["endpoints", "operations", "webhooks", "schemas", "auth"])];
+  for (const g of groups) {
+    const pill = create("button", "sh-pill", g);
+    pill.type = "button";
+    pill.dataset.action = "filter-group";
+    pill.dataset.group = g;
+    pill.setAttribute("aria-pressed", String(ctx.group === g));
+    view.refs.pills.append(pill);
+  }
+
+  const tree = createVirtualTree(view.refs.viewport, view.refs.spacer, ctx);
+
+  if (view.refs.resizer) {
+    const getAxis = () => (splitMode === "vertical" || view.node.clientWidth < 680 ? "row" : "col");
+    const defaultPct = splitMode === "vertical" ? 42 : 34;
+    attachSplitResizer(view.node, view.refs.resizer, getAxis, "shape-exp-ratio-" + splitMode, defaultPct, () =>
+      tree.refreshWindow(false)
+    );
+  }
+
+  /**
+   * @param {string} refKind
+   * @param {number} refIdx
+   */
+  async function inspectTarget(refKind, refIdx) {
+    const res = await ctx.rpc("inspect", { refKind, refIdx });
+    if (!res) return;
+    /** @type {Array<Node>} */
+    const nodes = [];
+
+    if (res.kind === "node") {
+      nodes.push(buildNodeCard(res.data, (tIdx) => inspectTarget("node", tIdx), { roleLabel: "SCHEMA", roleColor: "blue" }));
+    } else if (res.kind === "operation" || res.kind === "webhook") {
+      const isHook = res.kind === "webhook";
+      const op = res.data;
+      const summary = cloneTemplate("tpl-op-summary", {
+        method: op.method,
+        path: op.path,
+        opId: op.id,
+        summary: op.summary || "",
+        openBtn: "Load in Wire Composer \u2192"
+      });
+      summary.refs.method.dataset.color = isHook ? "purple" : methodColor(op.method);
+
+      const bindChip = create("span", "sh-badge", String(op.bindings.length) + " bindings");
+      bindChip.dataset.color = "cyan";
+      const bodyChip = create("span", "sh-badge", op.bodyMeta ? op.bodyMeta.mediaType : "no body");
+      if (op.bodyMeta) bodyChip.dataset.color = "amber";
+      const outChip = create("span", "sh-badge", String(op.outcomes.length) + " exclusive outcomes");
+      outChip.dataset.color = "teal";
+
+      summary.refs.metaBadges.append(bindChip, bodyChip, outChip);
+      wire(summary.root, { "open-composer": () => ctx.onOpenComposer(isHook ? "webhook" : "request", res.idx) });
+      nodes.push(summary.root);
+
+      if (op.bodyMeta && op.bodyMeta.node) {
+        nodes.push(
+          buildNodeCard(op.bodyMeta.node, (tIdx) => inspectTarget("node", tIdx), {
+            roleLabel: isHook ? "WEBHOOK PAYLOAD" : "REQUEST BODY",
+            roleColor: isHook ? "purple" : "amber",
+            required: op.bodyMeta.required,
+            mediaType: op.bodyMeta.mediaType
+          })
+        );
+      }
+
+      const outcomes = Array.isArray(op.outcomes) ? op.outcomes : [];
+      if (outcomes.length > 0) {
+        nodes.push(
+          create(
+            "div",
+            "sh-field-label sh-matrix-hdr sh-mb-0",
+            "Exclusive Response Outcomes (1 of " + String(outcomes.length) + " per call)"
+          )
+        );
+        const firstOkIdx = outcomes.findIndex((/** @type {any} */ o) => !o.isError);
+        const defaultOpenIdx = firstOkIdx >= 0 ? firstOkIdx : 0;
+        outcomes.forEach((/** @type {any} */ out, /** @type {number} */ idx) => {
+          nodes.push(
+            buildOutcomeCard(out, (tIdx) => inspectTarget("node", tIdx), {
+              groupName: outcomeGroupName,
+              open: idx === defaultOpenIdx
+            })
+          );
+        });
+      }
+    } else {
+      const card = create("article", "sh-card");
+      card.append(create("pre", "sh-editable mono", JSON.stringify(res.data, null, 2)));
+      nodes.push(card);
+    }
+
+    view.refs.detail.replaceChildren(...nodes);
+  }
+
+  searchInput.addEventListener("input", () => {
+    ctx.query = searchInput.value;
+    view.refs.viewport.scrollTop = 0;
+    tree.refreshWindow(true);
+  });
+
+  view.refs.viewport.addEventListener("scroll", () => tree.refreshWindow(false), { passive: true });
+
+  tree.refreshWindow(true).then(() => {
+    if (ctx.initialInspect) {
+      inspectTarget(ctx.initialInspect.refKind, ctx.initialInspect.refIdx);
+    } else {
+      const first = tree.getRowAtSlot(0);
+      if (first) {
+        ctx.onSelectRow(first);
+        tree.paintPool();
+        inspectTarget(first.refKind, first.refIdx);
+      }
+    }
+  });
+
+  return view;
+}

@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Gunawan Wijaya
+
+name: Deploy Site & Shape to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore cached Shape build (skip rebuild if ./shape unchanged)
+        id: shape-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            shape/dist
+            shape/index.html
+          key: shape-build-${{ hashFiles('shape/Makefile', 'shape/boot.js', 'shape/shape.js', 'shape/shape.css', 'shape/html/**', 'shape/src/**', 'shape/styles/**') }}
+
+      - name: Build Shape artifacts
+        if: steps.shape-cache.outputs.cache-hit != 'true'
+        run: make -C shape build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

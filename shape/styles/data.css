@@ -1,0 +1,93 @@
+/*!
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Gunawan Wijaya
+ */
+@layer components {
+  .sh-search-box {
+    padding: 0.85rem 0.95rem;
+    border-block-end: 1px solid var(--sh-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .sh-vtree { flex: 1; overflow-y: auto; position: relative; contain: strict; }
+  .sh-vtree-spacer { position: relative; inline-size: 100%; block-size: 100%; }
+
+  .sh-vtree-row {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: var(--sh-row-h);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding-inline: 0.95rem;
+    cursor: pointer;
+    border-block-end: 1px solid color-mix(in oklch, var(--sh-border) 45%, transparent);
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    will-change: transform;
+
+    &:hover { background: var(--sh-panel-alt); }
+    &[aria-selected="true"] { background: var(--sh-accent-soft); color: var(--sh-accent); font-weight: 600; }
+  }
+
+  .sh-vtree-label { overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+
+  .sh-card {
+    background: var(--sh-panel);
+    border: 1px solid var(--sh-border);
+    border-radius: 12px;
+    padding: var(--sh-pad);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
+  }
+
+  .sh-card.sh-flash { animation: sh-card-flash 650ms cubic-bezier(0.2, 0, 0, 1); }
+  .sh-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-block-end: 0.9rem; flex-wrap: wrap; }
+  .sh-card-title { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 0.98rem; flex-wrap: wrap; }
+
+  .sh-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    & th, & td {
+      text-align: start;
+      padding: var(--sh-cell-py) var(--sh-cell-px);
+      border-block-end: 1px solid var(--sh-border);
+      vertical-align: middle;
+    }
+    & th { color: var(--sh-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  }
+
+  .sh-editable {
+    background: var(--sh-panel-alt);
+    border: 1px solid var(--sh-border);
+    border-radius: 9px;
+    padding: 0.85rem 1rem;
+    font-size: 12.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    outline: none;
+    &:focus { border-color: var(--sh-accent); }
+  }
+
+  .sh-issue {
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    font-size: 12.5px;
+    border: 1px solid transparent;
+    &[data-color] {
+      color: var(--c-fg);
+      background: color-mix(in oklch, var(--c-fg) 14%, transparent);
+      border-color: color-mix(in oklch, var(--c-fg) 30%, transparent);
+    }
+  }
+
+  details.sh-outcome > summary { list-style: none; cursor: pointer; margin-block-end: 0; &::-webkit-details-marker { display: none; } }
+  details.sh-outcome[open] > summary { margin-block-end: 0.7rem; }
+}

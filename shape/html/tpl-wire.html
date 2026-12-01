@@ -1,0 +1,164 @@
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Gunawan Wijaya
+-->
+      <template id="tpl-composer">
+        <div class="sh-scroll">
+          <article class="sh-card">
+            <div class="sh-card-head">
+              <div class="sh-card-title">
+                <span class="sh-badge" data-ref="dirBadge"></span>
+                <span>Wire Composer</span>
+              </div>
+              <button type="button" class="sh-btn primary" data-action="dispatch">
+                <span data-ref="sendIcon"></span>
+                <span>Send Over Local Wire</span>
+              </button>
+            </div>
+
+            <div class="sh-composer-grid">
+              <label class="sh-label-block">
+                <span class="sh-field-label">Contract Operation / Webhook</span>
+                <span class="sh-color-select" data-ref="pickerWrap">
+                  <span class="sh-badge mono" data-ref="pickerBadge"></span>
+                  <select name="contract-operation" class="sh-select mono" data-ref="picker"></select>
+                  <span class="sh-select-caret" data-ref="pickerCaret"></span>
+                </span>
+              </label>
+              <label class="sh-label-block">
+                <span class="sh-field-label">Intercepted Reply State</span>
+                <span class="sh-color-select" data-ref="outcomeWrap">
+                  <span class="sh-badge mono" data-ref="outcomeBadge"></span>
+                  <select name="intercepted-reply-state" class="sh-select mono" data-ref="outcomePicker"></select>
+                  <span class="sh-select-caret" data-ref="outcomeCaret"></span>
+                </span>
+              </label>
+            </div>
+
+            <label class="sh-label-block sh-section-gap" data-ref="authWrap" hidden>
+              <span class="sh-payload-head">
+                <span class="sh-ident-cell">
+                  <span class="sh-badge sh-req-prefix mono" data-color="red">req</span>
+                  <span class="sh-field-label sh-mb-0" data-ref="authLabel"></span>
+                </span>
+              </span>
+              <input
+                type="text"
+                name="auth-credential"
+                autocomplete="off"
+                class="sh-input mono"
+                data-ref="authInput"
+                value="eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.sandbox"
+              />
+            </label>
+
+            <div class="sh-section-gap" data-ref="bindingsWrap" hidden>
+              <table class="sh-table">
+                <thead><tr><th scope="col">In</th><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Value</th></tr></thead>
+                <tbody data-ref="bindingsBody"></tbody>
+              </table>
+            </div>
+
+            <div data-ref="payloadWrap" hidden>
+              <div class="sh-payload-head">
+                <span class="sh-ident-cell">
+                  <span class="sh-badge sh-req-prefix mono" data-ref="payloadReq"></span>
+                  <span class="sh-field-label sh-mb-0" data-ref="payloadLabel"></span>
+                </span>
+              </div>
+              <div
+                class="sh-editable sh-payload-editor mono"
+                role="textbox"
+                aria-multiline="true"
+                aria-label="Request wire payload editor"
+                contenteditable="plaintext-only"
+                spellcheck="false"
+                data-ref="payloadEditor"
+              ></div>
+            </div>
+          </article>
+        </div>
+      </template>
+
+      <template id="tpl-binding-row">
+        <tr>
+          <td><span class="sh-badge mono" data-color="cyan" data-ref="loc"></span></td>
+          <td class="mono">
+            <div class="sh-ident-cell">
+              <span class="sh-badge sh-req-prefix" data-ref="reqBadge"></span>
+              <span data-ref="name"></span>
+            </div>
+          </td>
+          <td class="mono" data-ref="type"></td>
+          <td><input type="text" name="binding-param" autocomplete="off" class="sh-input mono" data-ref="input" /></td>
+        </tr>
+      </template>
+
+      <template id="tpl-bound-row">
+        <tr>
+          <td><span class="sh-badge mono" data-color="cyan" data-ref="loc"></span></td>
+          <td class="mono">
+            <div class="sh-ident-cell">
+              <span class="sh-badge sh-req-prefix" data-ref="reqBadge"></span>
+              <span data-ref="name"></span>
+            </div>
+          </td>
+          <td class="mono" data-ref="val"></td>
+          <td><span class="sh-badge mono" data-ref="entity"></span></td>
+        </tr>
+      </template>
+
+      <template id="tpl-echo-view">
+        <div class="sh-scroll" data-ref="list">
+          <article class="sh-card">
+            <div class="sh-card-head">
+              <div class="sh-card-title">
+                <span class="sh-badge" data-ref="statusBadge"></span>
+                <span class="mono" data-ref="opId"></span>
+                <span class="sh-badge mono" data-color="blue" data-ref="netBadge" hidden></span>
+              </div>
+              <span class="sh-badge mono" data-ref="dirLabel"></span>
+            </div>
+            <pre class="sh-editable sh-wire-pre mono" data-ref="wireFrame"></pre>
+            <div class="sh-wire-pre" data-ref="boundWrap" hidden>
+              <table class="sh-table">
+                <thead><tr><th scope="col">Slot</th><th scope="col">Name</th><th scope="col">Wire Value</th><th scope="col">Bound Entity</th></tr></thead>
+                <tbody data-ref="boundBody"></tbody>
+              </table>
+            </div>
+            <div class="sh-issues-stack" data-ref="issuesWrap" hidden></div>
+          </article>
+          <div class="sh-field-label sh-matrix-hdr" data-ref="matrixHeader"></div>
+        </div>
+      </template>
+
+      <template id="tpl-loading">
+        <div class="sh-scroll sh-loading-center">
+          <article class="sh-card sh-loading-wrap" role="status" aria-live="polite">
+            <div class="sh-loading-head">
+              <div class="sh-loading-title">
+                <span class="sh-spinner" aria-hidden="true"></span>
+                <strong class="sh-truncate" data-ref="stage">Loading contract…</strong>
+              </div>
+              <span class="sh-badge mono" data-color="blue" data-ref="detail">0%</span>
+            </div>
+            <progress class="sh-progress" data-ref="progress" max="100" aria-label="Contract loading progress"></progress>
+            <p class="sh-loading-src mono" data-ref="source"></p>
+          </article>
+        </div>
+      </template>
+
+      <template id="tpl-outcome-card">
+        <details class="sh-card sh-outcome" name="shape-outcomes">
+          <summary class="sh-card-head">
+            <span class="sh-card-title">
+              <span class="sh-badge mono" data-ref="codeBadge"></span>
+              <span class="sh-badge mono" data-color="indigo" data-ref="mediaBadge" hidden></span>
+              <span class="sh-badge mono" data-color="magenta" data-ref="streamBadge" hidden>STREAM (SSE/SEQ)</span>
+            </span>
+            <span class="sh-outcome-summary" data-ref="summary"></span>
+          </summary>
+          <div class="sh-outcome-headers" data-ref="headersWrap" hidden></div>
+          <div data-ref="schemaSlot"></div>
+        </details>
+      </template>
