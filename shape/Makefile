@@ -42,8 +42,12 @@ html: index.html
 
 index.html: $(HTML_SRCS) $(DIST_FILES)
 	@HASH=$$(cat $(DIST_FILES) | (sha256sum 2>/dev/null || shasum -a 256) | cut -c1-8); \
+	GIT=$$(git rev-parse --short=7 HEAD 2>/dev/null || echo "dev"); \
+	DIRTY=$$(git status --porcelain . 2>/dev/null | head -n1); \
+	STAMP="$$GIT$${DIRTY:+-dirty} · $$HASH"; \
 	awk '/<!-- @include defs -->/{system("cat $(DEF_SRCS)"); next} 1' html/shell.html \
-	| sed -E "s#(dist/(boot\.min\.js|shape\.min\.js|shape\.min\.css))(\?v=[a-f0-9]+)?#\1?v=$$HASH#g" > index.html.tmp \
+	| sed -E "s#(dist/(boot\.min\.js|shape\.min\.js|shape\.min\.css))(\?v=[a-f0-9]+)?#\1?v=$$HASH#g" \
+	| sed "s/__BUILD_STAMP__/$$STAMP/g" > index.html.tmp \
 	&& mv index.html.tmp index.html
 
 build: $(ESBUILD_DEP)$(DIST_FILES) index.html

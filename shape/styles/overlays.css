@@ -184,4 +184,17 @@
     gap: 0.5rem;
     & .primary { flex: 1; }
   }
+
+  .sh-drawer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: auto;
+    padding-block-start: var(--sh-space-3, 12px);
+    border-block-start: 1px solid var(--sh-border);
+    color: var(--sh-fg-muted, var(--sh-muted, #7d8590));
+    font-size: 11px;
+    opacity: 0.78;
+    user-select: all;
+  }
 }
