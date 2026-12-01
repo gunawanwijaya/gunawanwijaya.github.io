@@ -1,39 +1,34 @@
 {
   "shape": "1.0",
   "id": "openapi-workbench",
-  "title": "Contract Protocol Formation",
-  "ingester": "openapi",
   "shell": {
-    "desktopNav": "rail-left",
-    "mobileNav": "bottom-tabs",
     "defaultView": "workbench",
-    "split": "horizontal",
-    "drawer": ["theme", "layout", "density", "source", "formation"]
+    "split": "horizontal"
   },
   "views": [
     {
       "id": "workbench",
       "label": "Workbench",
-      "icon": "split",
+      "icon": "layout",
       "kind": "split-tree",
       "axis": "col",
-      "ratio": 44,
-      "first": {
-        "kind": "arena-explorer",
-        "groups": ["endpoints", "operations", "webhooks", "schemas", "auth"]
-      },
-      "second": {
-        "kind": "split-tree",
-        "axis": "row",
-        "ratio": 52,
-        "first": {
-          "kind": "wire-composer",
-          "direction": "auto"
+      "collapse": "tabs",
+      "panes": [
+        {
+          "kind": "arena-explorer",
+          "label": "Explorer",
+          "size": 42
         },
-        "second": {
-          "kind": "echo-outcomes"
+        {
+          "kind": "split-tree",
+          "axis": "row",
+          "size": 58,
+          "panes": [
+            { "kind": "wire-composer", "label": "Composer", "size": 55 },
+            { "kind": "echo-outcomes", "label": "Outcomes", "size": 45 }
+          ]
         }
-      }
+      ]
     }
   ]
 }

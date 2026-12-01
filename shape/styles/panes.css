@@ -43,7 +43,7 @@
     background: var(--sh-bg);
   }
 
-  /* Recursive binary split node for N-pane formations */
+  /* Recursive N-pane split container */
   .sh-split {
     display: grid;
     min-inline-size: 0;
@@ -58,10 +58,95 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(120px, 50fr) 7px minmax(140px, 50fr);
     }
+  }
 
-    @media (max-width: 780px) {
-      grid-template-columns: minmax(0, 1fr) !important;
-      grid-template-rows: minmax(160px, 1fr) 7px minmax(160px, 1fr) !important;
+  /* Mobile collapse: tabbed workbench */
+  .sh-collapse-tabs {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    inline-size: 100%;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .sh-tab-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sh-tab-panel {
+    flex: 1 1 auto;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .sh-tab-panel[hidden] {
+    display: none;
+  }
+
+  .sh-tab-bar {
+    flex: 0 0 auto;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 6px;
+    background: var(--sh-panel);
+    border-top: 1px solid var(--sh-border);
+  }
+
+  .sh-tab-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--sh-muted);
+    font: 600 0.82rem/1 inherit;
+    padding: 10px 8px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[aria-selected="true"] {
+      background: var(--sh-bg);
+      border-color: var(--sh-border);
+      color: var(--sh-accent);
+    }
+  }
+
+  /* Mobile collapse: single-scroll dashboard stack */
+  .sh-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    block-size: 100%;
+    inline-size: 100%;
+    overflow-y: auto;
+    padding: 12px;
+    background: var(--sh-bg);
+
+    & > .sh-pane {
+      flex: 0 0 auto;
+      block-size: auto;
+      min-block-size: 280px;
+      border: 1px solid var(--sh-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+  }
+
+  /* Hide redundant single-view bottom bar on mobile */
+  @media (max-width: 780px) {
+    #shape-app[data-single-view="true"] .sh-rail {
+      display: none;
     }
   }
 
@@ -88,6 +173,14 @@
       transition: background 120ms ease;
     }
 
+    @media (pointer: coarse) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 -14px;
+      }
+    }
+
     &:hover,
     &:focus-visible,
     &[data-dragging="true"] {
@@ -110,6 +203,12 @@
     &::after {
       inline-size: 30px;
       block-size: 3px;
+    }
+
+    @media (pointer: coarse) {
+      &::before {
+        inset: -14px 0;
+      }
     }
   }
 
@@ -172,5 +271,12 @@
     flex-direction: column;
     gap: var(--sh-gap);
     min-inline-size: 0;
+  }
+
+  @container pane (inline-size < 460px) {
+    .sh-scroll {
+      padding: 0.55rem;
+      gap: 0.65rem;
+    }
   }
 }
