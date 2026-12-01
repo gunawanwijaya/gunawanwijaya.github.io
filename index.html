@@ -41,9 +41,26 @@
         <span>gunawan.wijaya.cc</span>
       </a>
       <theme-switch role="group" aria-label="Color theme">
-        <button type="button" data-set-theme="system" aria-pressed="true">System</button>
-        <button type="button" data-set-theme="light" aria-pressed="false">Light</button>
-        <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-set-theme="light" aria-pressed="false" aria-label="Light theme" title="Light">
+          <svg class="theme-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" />
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+        <button type="button" data-set-theme="system" aria-pressed="true" aria-label="System theme" title="System">
+          <svg class="theme-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="8.5" rx="1.5" />
+            <path d="M5.5 13.5h5M8 11v2.5" />
+          </svg>
+          <span class="theme-label">System</span>
+        </button>
+        <button type="button" data-set-theme="dark" aria-pressed="false" aria-label="Dark theme" title="Dark">
+          <svg class="theme-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.2 10.1A5.5 5.5 0 0 1 5.9 2.8a5.5 5.5 0 1 0 7.3 7.3Z" />
+          </svg>
+          <span class="theme-label">Dark</span>
+        </button>
       </theme-switch>
     </nav>
 
@@ -66,8 +83,9 @@
       </div>
       <div class="actions">
         <a class="btn primary" href="https://drive.google.com/file/d/1MKj5X5PLBAwqaPAOYFXATreJmVn7znS0/view?usp=sharing" target="_blank" rel="noopener">View CV (PDF)</a>
-        <a class="btn" href="https://github.com/gunawanwijaya/apprentice" target="_blank" rel="noopener">Apprentice Lab</a>
-        <a class="btn" href="https://github.com/gunawanwijaya" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="https://github.com/gunawanwijaya/apprentice" target="_blank" rel="noopener">apprentice</a>
+        <a class="btn" href="https://github.com/gunawanwijaya/apic" target="_blank" rel="noopener">apic</a>
+        <a class="btn" href="./shape/">shape</a>
         <a class="btn" href="https://linkedin.com/in/gunawanwijaya" target="_blank" rel="noopener">LinkedIn</a>
         <a class="btn" href="mailto:gunawan@wijaya.cc">Email</a>
         <a class="btn" href="https://wa.me/6281703020777" target="_blank" rel="noopener">WhatsApp</a>
@@ -213,7 +231,7 @@
 
     <footer>
       <span>B.S. in Computer Science, ISTTS Surabaya (2013) | English &amp; Indonesian</span>
-      <span>Zero frameworks. Zero trackers. Pure HTML, CSS &amp; JS.</span>
+      <span><a class="inline" href="[https://github.com/gunawanwijaya](https://github.com/gunawanwijaya)" target="_blank" rel="noopener">GitHub</a> · Zero frameworks. Zero trackers. Pure HTML, CSS &amp; JS.</span>
     </footer>
   </div>
 
