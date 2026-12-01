@@ -134,6 +134,19 @@ self.addEventListener("message", async (ev) => {
       rebuildFilter();
       const ms = Math.round((performance.now() - t0) * 10) / 10;
 
+      const schemaRows = arena.explorerRows.filter(
+        (/** @type {any} */ r) => r.group === "schemas" && r.refKind === "node"
+      );
+      const schemaList = schemaRows.map((/** @type {any} */ r) => {
+        const node = arena.nodes[r.refIdx];
+        return {
+          idx: r.refIdx,
+          key: String(r.key),
+          name: String(r.label || node?.name || r.refIdx),
+          kind: String(node?.kind || "schema")
+        };
+      });
+
       reply({
         protocol: arena.protocol,
         info: arena.info,
@@ -148,7 +161,8 @@ self.addEventListener("message", async (ev) => {
         parseMs: ms,
         totalRows: filteredRows.length,
         opList: arena.operations.map((/** @type {any} */ o, /** @type {number} */ idx) => ({ idx, id: o.id, method: o.method, path: o.path })),
-        whList: arena.webhooks.map((/** @type {any} */ w, /** @type {number} */ idx) => ({ idx, id: w.id, method: w.method, path: w.path }))
+        whList: arena.webhooks.map((/** @type {any} */ w, /** @type {number} */ idx) => ({ idx, id: w.id, method: w.method, path: w.path })),
+        schemaList
       });
       return;
     }
