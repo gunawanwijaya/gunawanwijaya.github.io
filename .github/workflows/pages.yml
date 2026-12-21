@@ -1,13 +1,18 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Gunawan Wijaya
 
-name: Site & Shape CI / Pages
+name: Site CI / Pages
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      apic_tag:
+        description: "Optional gunawanwijaya/apic release tag (blank = latest)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -17,8 +22,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  site:
-    name: Site (OG Capture)
+  build:
+    name: Build & Verify (lmnop SSR + apic)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,124 +34,51 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "26"
+          cache: "npm"
 
-      - name: Hash header & OG assets for cache key
-        id: og-hash
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve apic release tag
+        id: apic-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.apic_tag }}
         run: |
-          HASH=$(
-            {
-              awk '/<main>/{exit} 1' index.html
-              cat index-boot.js index.css index.js .github/scripts/cdp.mjs .github/scripts/capture-og.mjs
-            } | sha256sum | cut -d' ' -f1
-          )
-          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$(gh release view --repo gunawanwijaya/apic --json tagName -q .tagName)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Restore cached og-image.png
-        id: og-cache
+      - name: Cache apic release assets
         uses: actions/cache@v6
         with:
-          path: og-image.png
-          key: og-image-cdp-${{ steps.og-hash.outputs.hash }}
+          path: .cache/apic/${{ steps.apic-tag.outputs.tag }}
+          key: apic-inspector-${{ steps.apic-tag.outputs.tag }}
 
-      - name: Capture 1200x630 og-image.png via Chrome CDP
-        if: steps.og-cache.outputs.cache-hit != 'true'
-        run: node .github/scripts/capture-og.mjs
+      - name: Cache SIL OFL font triad
+        uses: actions/cache@v6
+        with:
+          path: .cache/fonts/sil-v1-inter4.1-cascadia2407.24-newsreader5.3.1
+          key: fonts-sil-v1-inter4.1-cascadia2407.24-newsreader5.3.1
 
-      - name: Stage og-image.png for Pages deploy
+      - name: Hydrate assets, SSR & verify dist/
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APIC_TAG: ${{ steps.apic-tag.outputs.tag }}
+        run: npm run build
+
+      - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: site-og-image
-          path: og-image.png
-          retention-days: 1
-
-  shape:
-    name: Shape (Build, Test & CDP Probe)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "26"
-
-      - name: Restore cached Shape build
-        id: shape-cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            shape/dist
-            shape/index.html
-          key: shape-build-${{ hashFiles('shape/Makefile', 'shape/boot.js', 'shape/shape.js', 'shape/shape.css', 'shape/html/**', 'shape/src/**', 'shape/styles/**') }}
-
-      - name: Resolve latest esbuild version
-        id: esbuild-ver
-        if: steps.shape-cache.outputs.cache-hit != 'true'
-        run: |
-          VER=$(curl -fsSL https://registry.npmjs.org/@esbuild/linux-x64/latest | jq -r .version)
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-
-      - name: Restore cached esbuild binary
-        id: esbuild-cache
-        if: steps.shape-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v6
-        with:
-          path: ~/.local/bin/esbuild
-          key: esbuild-${{ runner.os }}-${{ steps.esbuild-ver.outputs.version }}
-
-      - name: Install esbuild binary
-        if: steps.shape-cache.outputs.cache-hit != 'true' && steps.esbuild-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          VER="${{ steps.esbuild-ver.outputs.version }}"
-          curl -fsSL "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-${VER}.tgz" \
-            | tar -xzO package/bin/esbuild > "$HOME/.local/bin/esbuild"
-          chmod +x "$HOME/.local/bin/esbuild"
-
-      - name: Build Shape artifacts
-        if: steps.shape-cache.outputs.cache-hit != 'true'
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          esbuild --version
-          make -C shape build
-
-      - name: Typecheck (tsc --noEmit)
-        run: make -C shape check
-
-      - name: Unit tests (node --test)
-        run: make -C shape test
-
-      - name: CDP UX & Performance Probe
-        run: node .github/scripts/probe-shape.mjs
-
-      - name: CDP Adversarial Hardening Probe
-        run: node .github/scripts/probe-hardening.mjs
-
-      - name: Upload CDP report & screenshots on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: shape-cdp-failure
-          path: .cdp/shape/
-          if-no-files-found: ignore
-          retention-days: 3
-
-      - name: Stage Shape bundle for Pages deploy
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: shape-bundle
-          path: |
-            shape/dist
-            shape/index.html
-          retention-days: 1
+          path: dist
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: [site, shape]
+    needs: [build]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
@@ -157,31 +89,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Hydrate og-image.png
-        uses: actions/download-artifact@v8
-        with:
-          name: site-og-image
-          path: .
-
-      - name: Hydrate Shape bundle
-        uses: actions/download-artifact@v8
-        with:
-          name: shape-bundle
-          path: shape
-
       - name: Setup Pages
         uses: actions/configure-pages@v6
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: .
-
-      - name: Wait for artifact indexing
-        run: sleep 5
 
       - name: Deploy to GitHub Pages
         id: deployment

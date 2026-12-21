@@ -1,0 +1,19 @@
+{
+  "name": "gunawanwijaya.github.io",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "fetch": "node scripts/fetch-assets.mjs",
+    "ssr": "node scripts/build.mjs",
+    "verify": "node scripts/verify.mjs",
+    "build": "npm run fetch && npm run ssr && npm run verify",
+    "serve": "python3 -m http.server 8126 --directory dist"
+  },
+  "devDependencies": {
+    "lmnop": "^0.6.1"
+  }
+}
