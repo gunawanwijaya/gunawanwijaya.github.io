@@ -29,6 +29,28 @@ const FONT_PINS = {
   },
 };
 
+/** @type {string | null | undefined} */
+let cachedGhToken;
+
+function resolveGhToken() {
+  if (cachedGhToken !== undefined) return cachedGhToken;
+  const envTok = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  if (envTok) {
+    cachedGhToken = envTok;
+    return cachedGhToken;
+  }
+  try {
+    const cliTok = execFileSync("gh", ["auth", "token"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    cachedGhToken = cliTok || null;
+  } catch {
+    cachedGhToken = null;
+  }
+  return cachedGhToken;
+}
+
 /** @returns {Record<string, string>} */
 function ghHeaders() {
   /** @type {Record<string, string>} */
@@ -36,7 +58,7 @@ function ghHeaders() {
     Accept: "application/vnd.github+json",
     "User-Agent": "gunawanwijaya.github.io-build",
   };
-  const tok = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const tok = resolveGhToken();
   if (tok) headers.Authorization = `Bearer ${tok}`;
   return headers;
 }
@@ -116,21 +138,31 @@ function verifyApicChecksums(cacheDir) {
 }
 
 async function hydrateApic() {
-  const release = await resolveApicRelease();
-  const tag = release.tag_name;
+  const needed = ["inspector.min.html", "apic.wasm", "checksums.txt"];
+  let tag = REQUESTED_TAG;
+  /** @type {{ tag_name: string, assets: Array<{ name: string, browser_download_url: string }> } | null} */
+  let release = null;
+
+  if (tag && needed.every((f) => fs.existsSync(path.join(CACHE_ROOT, "apic", tag, f)))) {
+    console.log(`[apic] Cache hit for ${APIC_REPO}@${tag} (skipped API)`);
+  } else {
+    release = await resolveApicRelease();
+    tag = release.tag_name;
+  }
+
   const cacheDir = path.join(CACHE_ROOT, "apic", tag);
   fs.mkdirSync(cacheDir, { recursive: true });
 
-  const needed = ["inspector.min.html", "apic.wasm", "checksums.txt"];
   const cached = needed.every((f) => fs.existsSync(path.join(cacheDir, f)));
   if (!cached) {
+    if (!release) release = await resolveApicRelease();
     console.log(`[apic] Downloading ${APIC_REPO}@${tag}...`);
     for (const name of needed) {
       const asset = release.assets.find((a) => a.name === name);
       if (!asset) throw new Error(`Release ${tag} missing required asset ${name}`);
       await downloadFile(asset.browser_download_url, path.join(cacheDir, name));
     }
-  } else {
+  } else if (release) {
     console.log(`[apic] Cache hit for ${APIC_REPO}@${tag}`);
   }
 
