@@ -5,7 +5,7 @@
 import { lmn } from "lmnop/lmn/ssr";
 import { link, renderPage } from "../layout.js";
 
-/** @param {{ apicTag: string }} ctx */
+/** @param {{ projects: import("../projects.js").ProjectSpec[] }} ctx */
 export function renderHome(ctx) {
   const header = lmn("header", null, [
     lmn("h1", null, "Gunawan Wijaya"),
@@ -22,9 +22,11 @@ export function renderHome(ctx) {
         "View CV (PDF)",
         { external: true, cls: "btn primary" },
       ),
-      link("https://github.com/gunawanwijaya/apprentice", "apprentice", { external: true, cls: "btn" }),
+      link("/apprentice/", "apprentice", { cls: "btn" }),
       link("/apic/", "apic", { cls: "btn" }),
       link("/apic/inspector/", "inspector", { cls: "btn" }),
+      link("/exert/", "exert", { cls: "btn" }),
+      link("/lmnop/", "lmnop", { cls: "btn" }),
       link("https://linkedin.com/in/gunawanwijaya", "LinkedIn", { external: true, cls: "btn" }),
       lmn(
         "a",
@@ -44,12 +46,7 @@ export function renderHome(ctx) {
     lmn("h2", { id: "lab-heading" }, "Applied AI & Go Systems Lab (2023 - Present)"),
     lmn("article", { class: "card" }, [
       lmn("div", { class: "card-header" }, [
-        lmn("h3", null, [
-          link("https://github.com/gunawanwijaya/apprentice", "github.com/gunawanwijaya/apprentice", {
-            external: true,
-            cls: "inline",
-          }),
-        ]),
+        lmn("h3", null, [link("/apprentice/", "github.com/gunawanwijaya/apprentice", { cls: "inline" })]),
         lmn("span", { class: "period" }, "7 Modules + Shared LGTM Infra | MIT"),
       ]),
       lmn("p", null, [
@@ -179,86 +176,25 @@ export function renderHome(ctx) {
     ),
   ]);
 
-  const projects = [
-    {
-      title: link("https://github.com/gunawanwijaya/apprentice", "gunawanwijaya/apprentice", {
-        external: true,
-        cls: "inline",
-      }),
-      meta: "Author | Go & Python (uv)",
-      desc: [
-        "7-module Applied AI and ML systems monorepo covering ONNX inference, LLM gateway, Hybrid RAG (",
-        lmn("code", null, "pgvector"),
-        "), bounded MCP agents, and shared OTel LGTM observability.",
-      ],
-      links: [link("https://github.com/gunawanwijaya/apprentice", "GitHub ->", { external: true, cls: "inline" })],
-    },
-    {
-      title: link("/apic/", `gunawanwijaya/apic (${ctx.apicTag})`, { cls: "inline" }),
-      meta: "Author | Go (stdlib only) & WASM",
-      desc: [
-        "Zero-dependency Swagger 2.0, OpenAPI 3.0-3.2, and WSDL 1.1 / XSD 1.0 compiler targeting canonical OpenAPI ",
-        lmn("code", null, "3.2.1"),
-        ", single-file Go SDKs, and an offline browser WASM Inspector.",
-      ],
-      links: [
-        link("/apic/", "Overview ->", { cls: "inline" }),
-        link("/apic/inspector/", "Launch Inspector ->", { cls: "inline" }),
-      ],
-    },
-    {
-      title: link("https://github.com/gunawanwijaya/exert", "gunawanwijaya/exert", {
-        external: true,
-        cls: "inline",
-      }),
-      meta: "Author | Rust (#![no_std] Core)",
-      desc: [
-        "Sans-I/O DAG/FSA rule engine and repo quality-gate runner driven by ",
-        lmn("code", null, ".exert.jsonl"),
-        " specs, exposing bounded HTTP/MCP telemetry and a self-contained admin UI.",
-      ],
-      links: [
-        link("https://crates.io/crates/exert", "crates.io ->", { external: true, cls: "inline" }),
-        link("https://github.com/gunawanwijaya/exert", "GitHub ->", { external: true, cls: "inline" }),
-      ],
-    },
-    {
-      title: link("https://github.com/gunawanwijaya/lmnop", "gunawanwijaya/lmnop", {
-        external: true,
-        cls: "inline",
-      }),
-      meta: "Author | Zero-Dep ESM (lmn, op, layar, davis)",
-      desc: [
-        "Zero-VDOM DOM/SSR (",
-        lmn("code", null, "lmn"),
-        ") and reactive signal (",
-        lmn("code", null, "op"),
-        ") core powering this site's build-time SSR, paired with spatial tiling (",
-        lmn("code", null, "lmnop/layar"),
-        ") and columnar data/vis (",
-        lmn("code", null, "lmnop/davis"),
-        ").",
-      ],
-      links: [
-        link("https://www.npmjs.com/package/lmnop", "npm ->", { external: true, cls: "inline" }),
-        link("https://github.com/gunawanwijaya/lmnop", "GitHub ->", { external: true, cls: "inline" }),
-      ],
-    },
-  ];
+  const featured = ctx.projects.filter((p) => p.featured);
 
   const codeSection = lmn("section", { "aria-labelledby": "code-heading" }, [
     lmn("h2", { id: "code-heading" }, "Selected Code"),
     lmn(
       "div",
       { class: "grid-2" },
-      projects.map((p) =>
+      featured.map((p) =>
         lmn("article", { class: "card" }, [
           lmn("div", null, [
-            lmn("h3", null, [p.title]),
-            lmn("div", { class: "meta" }, p.meta),
-            lmn("p", null, p.desc),
+            lmn("h3", null, [link(`/${p.slug}/`, p.cardTitle || p.title, { cls: "inline" })]),
+            lmn("div", { class: "meta" }, p.cardMeta || ""),
+            lmn("p", null, p.cardDesc || p.summary),
           ]),
-          lmn("div", { class: "card-links" }, p.links),
+          lmn(
+            "div",
+            { class: "card-links" },
+            (p.cardLinks || []).map((cl) => link(cl.href, cl.label, { external: cl.external, cls: "inline" })),
+          ),
         ]),
       ),
     ),

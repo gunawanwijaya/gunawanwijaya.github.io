@@ -8,6 +8,15 @@ import path from "node:path";
 
 const DIST = path.join(process.cwd(), "dist");
 
+const productPages = [
+  "apic/index.html",
+  "apprentice/index.html",
+  "exert/index.html",
+  "lmnop/index.html",
+  "lmnop/layar/index.html",
+  "lmnop/davis/index.html",
+];
+
 const requiredFiles = [
   ".nojekyll",
   "CNAME",
@@ -16,7 +25,7 @@ const requiredFiles = [
   "index.css",
   "index-boot.js",
   "index.js",
-  "apic/index.html",
+  ...productPages,
   "apic/favicon.svg",
   "apic/inspector/index.html",
   "apic/inspector/apic.wasm",
@@ -42,14 +51,19 @@ for (const rel of requiredFiles) {
   }
 }
 
+for (const rel of ["index.html", ...productPages]) {
+  const html = fs.readFileSync(path.join(DIST, rel), "utf8");
+  assert.ok(html.startsWith("<!DOCTYPE html>"), `${rel} missing doctype`);
+  assert.ok(!html.includes("mailto:"), `${rel} must not contain raw mailto: links`);
+  assert.ok(!html.includes("fonts.googleapis.com"), `${rel} must not reference Google Fonts CDN`);
+  assert.ok(!html.includes("og-image.png"), `${rel} must not reference removed og-image.png`);
+  assert.ok(!html.includes("./shape/"), `${rel} still links to retired ./shape/`);
+}
+
 const homeHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
-assert.ok(homeHtml.startsWith("<!DOCTYPE html>"), "index.html missing doctype");
-assert.ok(!homeHtml.includes("mailto:"), "index.html must not contain raw mailto: links");
-assert.ok(!homeHtml.includes("fonts.googleapis.com"), "index.html must not reference Google Fonts CDN");
-assert.ok(!homeHtml.includes("og-image.png"), "index.html must not reference removed og-image.png");
-assert.ok(!homeHtml.includes("./shape/"), "index.html still links to retired ./shape/");
-assert.ok(homeHtml.includes('href="/apic/"'), "index.html missing /apic/ link");
-assert.ok(homeHtml.includes('href="/apic/inspector/"'), "index.html missing /apic/inspector/ link");
+for (const href of ["/apprentice/", "/apic/", "/apic/inspector/", "/exert/", "/lmnop/", "/lmnop/layar/", "/lmnop/davis/"]) {
+  assert.ok(homeHtml.includes(`href="${href}"`), `index.html missing link to ${href}`);
+}
 
 const apicHtml = fs.readFileSync(path.join(DIST, "apic/index.html"), "utf8");
 assert.ok(!apicHtml.includes('id="favicon"'), "apic/index.html must omit id=favicon so index.js preserves prism mark");

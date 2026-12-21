@@ -4,9 +4,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { renderApic } from "../src/pages/apic.js";
 import { renderHome } from "../src/pages/home.js";
+import { renderProject } from "../src/pages/project.js";
 import { renderShapeRedirect } from "../src/pages/shape.js";
+import { buildProjects } from "../src/projects.js";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
@@ -17,6 +18,15 @@ const apicMeta = fs.existsSync(RESOLVED_APIC)
   ? JSON.parse(fs.readFileSync(RESOLVED_APIC, "utf8"))
   : { tag: process.env.APIC_TAG || "v0.8.0" };
 
+const lmnopPkg = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "node_modules", "lmnop", "package.json"), "utf8"),
+);
+
+const projects = buildProjects({
+  apicTag: apicMeta.tag,
+  lmnopVersion: lmnopPkg.version,
+});
+
 fs.mkdirSync(DIST, { recursive: true });
 
 // Copy static assets + root GitHub Pages markers
@@ -25,10 +35,10 @@ for (const rootFile of [".nojekyll", "CNAME"]) {
   fs.copyFileSync(path.join(ROOT, rootFile), path.join(DIST, rootFile));
 }
 
-// Render pages via lmnop/lmn/ssr
+/** @type {Array<[string, string]>} */
 const outputs = [
-  ["index.html", renderHome({ apicTag: apicMeta.tag })],
-  ["apic/index.html", renderApic({ apicTag: apicMeta.tag })],
+  ["index.html", renderHome({ projects })],
+  ...projects.map((p) => /** @type {[string, string]} */ ([`${p.slug}/index.html`, renderProject(p)])),
   ["shape/index.html", renderShapeRedirect()],
 ];
 
