@@ -8,23 +8,23 @@ import { link, renderPage } from "../layout.js";
 
 /** @param {import("../projects.js").ProjectSpec} project */
 export function renderProject(project) {
-  const titleParts = [projectMark(project.mark, "hero-mark"), lmn("h1", null, project.title)];
+  const titleParts = [projectMark(project.mark), lmn("span", null, project.title)];
   if (project.version) {
-    titleParts.push(lmn("span", { class: "version-pill" }, project.version));
+    titleParts.push(lmn("small", { class: "pill" }, project.version));
   }
 
   const header = lmn("header", null, [
-    lmn("div", { class: "product-title" }, titleParts),
-    lmn("p", { class: "headline" }, project.headline),
-    lmn("p", { class: "summary" }, project.summary),
+    lmn("h1", null, titleParts),
+    lmn("p", { class: "lead" }, project.headline),
+    lmn("p", null, project.summary),
     lmn(
-      "div",
-      { class: "actions" },
+      "nav",
+      { "aria-label": project.title + " links" },
       project.actions.map((a) =>
         link(a.href, a.label, {
           external: a.external,
           icon: a.icon,
-          cls: a.primary ? "btn primary" : "btn",
+          cls: a.primary ? "primary" : undefined,
         }),
       ),
     ),
@@ -38,13 +38,11 @@ export function renderProject(project) {
     lmn("section", { "aria-labelledby": slugId + "-quickstart" }, [
       lmn("h2", { id: slugId + "-quickstart" }, project.quickstartHeading),
       ...project.codeCards.map((cc) =>
-        lmn(
-          "article",
-          { class: "card" },
+        lmn("article", null, [
           cc.label
-            ? [lmn("div", { class: "code-label" }, cc.label), lmn("pre", null, cc.code)]
-            : [lmn("pre", null, cc.code)],
-        ),
+            ? lmn("figure", null, [lmn("figcaption", null, cc.label), lmn("pre", null, cc.code)])
+            : lmn("pre", null, cc.code),
+        ]),
       ),
     ]),
   );
@@ -54,36 +52,25 @@ export function renderProject(project) {
     sections.push(
       lmn("section", { "aria-labelledby": slugId + "-modules" }, [
         lmn("h2", { id: slugId + "-modules" }, project.detailsHeading || "Modules"),
-        lmn(
-          "div",
-          { class: "details-stack" },
-          project.details.map((m) => {
-            /** @type {Record<string, unknown>} */
-            const dAttrs = { class: "module-item" };
-            if (m.open) dAttrs.open = true;
-            return lmn("details", dAttrs, [
-              lmn("summary", null, [
-                lmn("span", { class: "module-summary-main" }, [
-                  lmn("span", { class: "module-caret", "aria-hidden": "true" }, ">"),
-                  lmn("span", { class: "module-num" }, m.code),
-                  lmn("span", { class: "module-name" }, m.title),
-                ]),
-                lmn("span", { class: "stack-pill" }, m.pill),
-              ]),
-              lmn("div", { class: "module-body" }, [
-                lmn("p", null, m.body),
-                repoBase
-                  ? lmn("p", null, [
-                      link(repoBase + m.dir, "Browse " + m.dir + "/ on GitHub ->", {
-                        external: true,
-                        cls: "inline",
-                      }),
-                    ])
-                  : "",
-              ]),
-            ]);
-          }),
-        ),
+        ...project.details.map((m) => {
+          /** @type {Record<string, unknown>} */
+          const dAttrs = {};
+          if (m.open) dAttrs.open = true;
+          return lmn("details", dAttrs, [
+            lmn("summary", null, [
+              lmn("span", null, [lmn("code", null, m.code), lmn("strong", null, m.title)]),
+              lmn("small", { class: "pill" }, m.pill),
+            ]),
+            lmn("div", null, [
+              lmn("p", null, m.body),
+              repoBase
+                ? lmn("p", null, [
+                    link(repoBase + m.dir, "Browse " + m.dir + "/ on GitHub", { external: true }),
+                  ])
+                : "",
+            ]),
+          ]);
+        }),
       ]),
     );
   }
@@ -94,21 +81,17 @@ export function renderProject(project) {
         lmn("h2", { id: slugId + "-pillars" }, project.pillarsHeading || "Architecture"),
         lmn(
           "div",
-          { class: "grid-2" },
+          { class: "grid" },
           project.pillars.map((p) => {
-            const cardChildren = [
-              lmn("div", null, [
-                lmn("h3", null, p.title),
-                lmn("div", { class: "meta" }, p.meta),
-                lmn("p", null, p.body),
-              ]),
+            const children = [
+              lmn("h3", null, p.title),
+              lmn("p", { class: "meta" }, p.meta),
+              lmn("p", null, p.body),
             ];
             if (p.href && p.linkLabel) {
-              cardChildren.push(
-                lmn("div", { class: "card-links" }, [link(p.href, p.linkLabel, { cls: "inline" })]),
-              );
+              children.push(lmn("footer", null, [link(p.href, p.linkLabel)]));
             }
-            return lmn("article", { class: "card" }, cardChildren);
+            return lmn("article", null, children);
           }),
         ),
       ]),
@@ -119,7 +102,7 @@ export function renderProject(project) {
   const footerRight = [];
   project.footerLinks.forEach((fl, idx) => {
     if (idx > 0) footerRight.push(" · ");
-    footerRight.push(link(fl.href, fl.label, { external: fl.external, cls: "inline" }));
+    footerRight.push(link(fl.href, fl.label, { external: fl.external }));
   });
 
   return renderPage({

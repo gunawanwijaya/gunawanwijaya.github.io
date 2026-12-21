@@ -26,94 +26,60 @@ export function link(href, label, opts = {}) {
 }
 
 function brandMark() {
-  return lmn(
-    "svg",
-    { class: "brand-icon", viewBox: "0 0 6 6", "aria-hidden": "true" },
-    [
-      lmn("rect", { class: "bg", width: "6", height: "6" }),
-      lmn(
-        "g",
-        { class: "fg", transform: "translate(0.5, 0.5)", "shape-rendering": "crispEdges" },
-        [
-          lmn("rect", { x: "1", y: "0", width: "1", height: "1" }),
-          lmn("rect", { x: "3", y: "0", width: "1", height: "1" }),
-          lmn("rect", { x: "0", y: "1", width: "1", height: "2" }),
-          lmn("rect", { x: "2", y: "1", width: "1", height: "1" }),
-          lmn("rect", { x: "4", y: "1", width: "1", height: "2" }),
-          lmn("rect", { x: "1", y: "3", width: "1", height: "1" }),
-          lmn("rect", { x: "3", y: "3", width: "1", height: "1" }),
-          lmn("rect", { x: "2", y: "4", width: "1", height: "1" }),
-        ],
-      ),
-    ],
-  );
+  return lmn("svg", { viewBox: "0 0 6 6", "aria-hidden": "true" }, [
+    lmn("rect", { width: "6", height: "6" }),
+    lmn("g", { transform: "translate(0.5, 0.5)", "shape-rendering": "crispEdges" }, [
+      lmn("rect", { x: "1", y: "0", width: "1", height: "1" }),
+      lmn("rect", { x: "3", y: "0", width: "1", height: "1" }),
+      lmn("rect", { x: "0", y: "1", width: "1", height: "2" }),
+      lmn("rect", { x: "2", y: "1", width: "1", height: "1" }),
+      lmn("rect", { x: "4", y: "1", width: "1", height: "2" }),
+      lmn("rect", { x: "1", y: "3", width: "1", height: "1" }),
+      lmn("rect", { x: "3", y: "3", width: "1", height: "1" }),
+      lmn("rect", { x: "2", y: "4", width: "1", height: "1" }),
+    ]),
+  ]);
 }
 
 function themeSwitch() {
+  const iconBase = {
+    viewBox: "0 0 16 16",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.5",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  };
+
   const modes = [
     {
       id: "light",
       label: "Light",
       pressed: "false",
-      icon: lmn(
-        "svg",
-        {
-          class: "theme-icon",
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "1.5",
-          "stroke-linecap": "round",
-          "aria-hidden": "true",
-        },
-        [
-          lmn("circle", { cx: "8", cy: "8", r: "3" }),
-          lmn("path", {
-            d: "M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1",
-          }),
-        ],
-      ),
+      icon: lmn("svg", iconBase, [
+        lmn("circle", { cx: "8", cy: "8", r: "3" }),
+        lmn("path", {
+          d: "M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1",
+        }),
+      ]),
     },
     {
       id: "system",
       label: "System",
       pressed: "true",
-      icon: lmn(
-        "svg",
-        {
-          class: "theme-icon",
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "1.5",
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          "aria-hidden": "true",
-        },
-        [
-          lmn("rect", { x: "2", y: "2.5", width: "12", height: "8.5", rx: "1.5" }),
-          lmn("path", { d: "M5.5 13.5h5M8 11v2.5" }),
-        ],
-      ),
+      icon: lmn("svg", iconBase, [
+        lmn("rect", { x: "2", y: "2.5", width: "12", height: "8.5", rx: "1.5" }),
+        lmn("path", { d: "M5.5 13.5h5M8 11v2.5" }),
+      ]),
     },
     {
       id: "dark",
       label: "Dark",
       pressed: "false",
-      icon: lmn(
-        "svg",
-        {
-          class: "theme-icon",
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "1.5",
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          "aria-hidden": "true",
-        },
-        [lmn("path", { d: "M13.2 10.1A5.5 5.5 0 0 1 5.9 2.8a5.5 5.5 0 1 0 7.3 7.3Z" })],
-      ),
+      icon: lmn("svg", iconBase, [
+        lmn("path", { d: "M13.2 10.1A5.5 5.5 0 0 1 5.9 2.8a5.5 5.5 0 1 0 7.3 7.3Z" }),
+      ]),
     },
   ];
 
@@ -130,7 +96,7 @@ function themeSwitch() {
           "aria-label": m.label + " theme",
           title: m.label,
         },
-        [m.icon, lmn("span", { class: "theme-label" }, m.label)],
+        [m.icon, lmn("span", null, m.label)],
       ),
     ),
   );
@@ -198,8 +164,8 @@ export function renderPage(opts) {
     lmn("script", { type: "module", src: "/index.js" }),
   ]);
 
-  const topbar = lmn("nav", { class: "topbar", "aria-label": "Site navigation and theme controls" }, [
-    lmn("a", { class: "brand", href: opts.brandHref || "/" }, [
+  const topbar = lmn("nav", { "aria-label": "Site navigation and theme controls" }, [
+    lmn("a", { href: opts.brandHref || "/" }, [
       brandMark(),
       lmn("span", null, opts.brandLabel || "gunawan.wijaya.cc"),
     ]),
@@ -213,7 +179,7 @@ export function renderPage(opts) {
 
   const doc = lmn("html", { lang: "en", "data-theme": "system" }, [
     head,
-    lmn("body", null, [lmn("div", { class: "container" }, [topbar, opts.header, opts.main, footer])]),
+    lmn("body", null, [topbar, opts.header, opts.main, footer]),
   ]);
 
   return "<!DOCTYPE html>\n" + String(doc) + "\n";

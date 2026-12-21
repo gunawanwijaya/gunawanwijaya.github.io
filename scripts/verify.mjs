@@ -60,11 +60,20 @@ for (const rel of requiredFiles) {
   }
 }
 
+const css = fs.readFileSync(path.join(DIST, "index.css"), "utf8");
+assert.ok(css.includes("@scope (main article) to (.demo-stage)"), "index.css missing donut @scope for article");
+assert.ok(css.includes("mask: var(--icon-ext)"), "index.css missing CSS mask external icon");
+
 for (const rel of ["index.html", ...productPages]) {
   const html = fs.readFileSync(path.join(DIST, rel), "utf8");
   assert.ok(html.startsWith("<!DOCTYPE html>"), rel + " missing doctype");
   assert.ok(!html.includes("<style"), rel + " must not contain inline <style> tags");
   assert.ok(!html.includes("\\vert"), rel + " contains corrupted LaTeX sequence");
+  assert.ok(!html.includes('class="inline"'), rel + " still has legacy class=inline");
+  assert.ok(!html.includes('class="card"'), rel + " still has legacy class=card");
+  assert.ok(!html.includes('class="btn'), rel + " still has legacy class=btn");
+  assert.ok(!html.includes('class="container"'), rel + " still has legacy class=container");
+  assert.ok(!html.includes(">GitHub -></a>"), rel + " has duplicate -> on external GitHub link");
   assert.ok(!html.includes("mailto:"), rel + " must not contain raw mailto: links");
   assert.ok(!html.includes("fonts.googleapis.com"), rel + " must not reference Google Fonts CDN");
   assert.ok(!html.includes("og-image.png"), rel + " must not reference removed og-image.png");
@@ -78,6 +87,8 @@ for (const rel of productPages) {
 
 const homeHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 assert.ok(homeHtml.includes('id="oss"'), "index.html missing #oss section");
+assert.ok(homeHtml.includes('<dl class="grid">'), "index.html missing semantic #skills <dl>");
+assert.ok(homeHtml.includes('<article class="featured">'), "index.html missing featured experience article");
 assert.ok(!homeHtml.includes("Author |"), "index.html should not contain Author | subtitle");
 assert.ok(homeHtml.includes('href="https://www.onebrick.io/"'), "index.html missing Brick link");
 assert.ok(homeHtml.includes('href="https://koinworks.com/"'), "index.html missing KoinWorks link");
@@ -105,6 +116,7 @@ for (const dir of [
 
 const exertHtml = fs.readFileSync(path.join(DIST, "exert/index.html"), "utf8");
 assert.ok(exertHtml.includes("v0.7.0"), "exert/index.html missing v0.7.0 pill");
+assert.ok(exertHtml.includes("<figcaption>"), "exert/index.html missing semantic <figcaption>");
 assert.ok(exertHtml.includes(".exert.jsonl"), "exert/index.html missing .exert.jsonl spec example");
 
 const apicHtml = fs.readFileSync(path.join(DIST, "apic/index.html"), "utf8");

@@ -10,40 +10,31 @@ import { link, renderPage } from "../layout.js";
 export function renderHome(ctx) {
   const header = lmn("header", null, [
     lmn("h1", null, "Gunawan Wijaya"),
-    lmn("p", { class: "headline" }, "Engineering Lead & Principal Backend Engineer (Go) | Applied AI"),
-    lmn("p", { class: "location" }, "Central Jakarta, Indonesia | Open to International Relocation"),
+    lmn("p", { class: "lead" }, "Engineering Lead & Principal Backend Engineer (Go) | Applied AI"),
+    lmn("p", { class: "meta" }, "Central Jakarta, Indonesia | Open to International Relocation"),
     lmn(
       "p",
-      { class: "summary" },
+      null,
       "10+ years building high-volume Go backend systems and leading engineering organizations across fintech and e-commerce logistics (Tokopedia, KoinWorks, Brick). Currently focused on production Applied AI and ML systems engineering, pairing Python training and evaluation pipelines with deterministic Go inference, LLM gateways, hybrid RAG, and MCP agent control planes.",
     ),
-    lmn("div", { class: "actions" }, [
+    lmn("nav", { "aria-label": "Primary actions" }, [
       link(
         "https://drive.google.com/file/d/1MKj5X5PLBAwqaPAOYFXATreJmVn7znS0/view?usp=sharing",
         "View CV (PDF)",
-        { external: true, cls: "btn primary", icon: "cv" },
+        { external: true, cls: "primary", icon: "cv" },
       ),
-      link("#oss", "Open Source", { cls: "btn", icon: "code" }),
-      link("https://linkedin.com/in/gunawanwijaya", "LinkedIn", {
-        external: true,
-        cls: "btn",
-        icon: "linkedin",
-      }),
+      link("#oss", "Open Source", { icon: "code" }),
+      link("https://linkedin.com/in/gunawanwijaya", "LinkedIn", { external: true, icon: "linkedin" }),
       lmn(
         "a",
         {
-          class: "btn",
           href: "#contact",
           "data-email-user": "gunawan",
           "data-email-host": "wijaya.cc",
         },
         [uiIcon("mail"), lmn("span", null, "Email")],
       ),
-      link("https://wa.me/6281703020777", "WhatsApp", {
-        external: true,
-        cls: "btn",
-        icon: "whatsapp",
-      }),
+      link("https://wa.me/6281703020777", "WhatsApp", { external: true, icon: "whatsapp" }),
     ]),
   ]);
 
@@ -53,25 +44,18 @@ export function renderHome(ctx) {
     lmn("h2", { id: "oss-heading" }, "Open Source"),
     lmn(
       "div",
-      { class: "grid-2" },
+      { class: "grid" },
       featured.map((p) =>
-        lmn("article", { class: "card" }, [
-          lmn("div", null, [
-            lmn("div", { class: "card-header" }, [
-              lmn("h3", { class: "oss-title" }, [
-                projectMark(p.mark),
-                link("/" + p.slug + "/", p.title, { cls: "inline" }),
-              ]),
-              p.stackPill ? lmn("span", { class: "stack-pill" }, p.stackPill) : "",
-            ]),
-            lmn("p", null, p.cardDesc || p.summary),
+        lmn("article", null, [
+          lmn("header", null, [
+            lmn("h3", null, [projectMark(p.mark), link("/" + p.slug + "/", p.title)]),
+            p.stackPill ? lmn("small", { class: "pill" }, p.stackPill) : "",
           ]),
+          lmn("p", null, p.cardDesc || p.summary),
           lmn(
-            "div",
-            { class: "card-links" },
-            (p.cardLinks || []).map((cl) =>
-              link(cl.href, cl.label, { external: cl.external, cls: "inline" }),
-            ),
+            "footer",
+            null,
+            (p.cardLinks || []).map((cl) => link(cl.href, cl.label, { external: cl.external })),
           ),
         ]),
       ),
@@ -100,14 +84,9 @@ export function renderHome(ctx) {
   const skillsSection = lmn("section", { id: "skills", "aria-labelledby": "skills-heading" }, [
     lmn("h2", { id: "skills-heading" }, "Core Competencies"),
     lmn(
-      "div",
-      { class: "grid-2" },
-      skills.map((s) =>
-        lmn("div", { class: "skill-row" }, [
-          lmn("div", { class: "skill-title" }, s.title),
-          lmn("div", { class: "skill-list" }, s.list),
-        ]),
-      ),
+      "dl",
+      { class: "grid" },
+      skills.map((s) => lmn("div", null, [lmn("dt", null, s.title), lmn("dd", null, s.list)])),
     ),
   ]);
 
@@ -116,7 +95,7 @@ export function renderHome(ctx) {
       featured: true,
       badge: "Current Focus · Applied AI",
       title: [
-        link("/apprentice/", "Applied AI & Go Systems Lab", { cls: "inline" }),
+        link("/apprentice/", "Applied AI & Go Systems Lab"),
         " | Independent Principal Systems",
       ],
       period: "2023 - Present",
@@ -142,14 +121,14 @@ export function renderHome(ctx) {
           "Instrumented all 7 services via shared Go OpenTelemetry traces, histograms, and JSON logs into ",
           lmn("code", null, "pgvector:pg19"),
           ", RustFS, and Grafana LGTM (8 dashboards). ",
-          link("/apprentice/", "Explore all 7 modules ->", { cls: "inline" }),
+          link("/apprentice/", "Explore all 7 modules ->"),
         ],
       ],
       tags: ["Go + ONNX", "LLM Gateway", "Hybrid RAG (pgvector)", "MCP & Evals", "OpenTelemetry LGTM"],
     },
     {
       title: [
-        link("https://www.onebrick.io/", "Brick", { external: true, cls: "inline" }),
+        link("https://www.onebrick.io/", "Brick", { external: true }),
         " | Group Engineering Manager",
       ],
       period: "Jun 2022 - Dec 2022",
@@ -172,7 +151,7 @@ export function renderHome(ctx) {
     },
     {
       title: [
-        link("https://koinworks.com/", "KoinWorks", { external: true, cls: "inline" }),
+        link("https://koinworks.com/", "KoinWorks", { external: true }),
         " | Engineering Manager",
       ],
       period: "Aug 2021 - Jan 2022",
@@ -193,7 +172,7 @@ export function renderHome(ctx) {
     },
     {
       title: [
-        link("https://www.tokopedia.com/", "Tokopedia", { external: true, cls: "inline" }),
+        link("https://www.tokopedia.com/", "Tokopedia", { external: true }),
         " | Senior Software Engineer (Fulfillment & Logistics)",
       ],
       period: "Nov 2018 - Jul 2021",
@@ -233,13 +212,10 @@ export function renderHome(ctx) {
     ...roles.map((r) => {
       const children = [];
       if (r.badge) {
-        children.push(lmn("div", { class: "focus-row" }, [lmn("span", { class: "stack-pill" }, r.badge)]));
+        children.push(lmn("small", { class: "pill" }, r.badge));
       }
       children.push(
-        lmn("div", { class: "card-header" }, [
-          lmn("h3", null, r.title),
-          lmn("span", { class: "period" }, r.period),
-        ]),
+        lmn("header", null, [lmn("h3", null, r.title), lmn("time", null, r.period)]),
       );
       children.push(
         lmn(
@@ -251,13 +227,13 @@ export function renderHome(ctx) {
       if (r.tags) {
         children.push(
           lmn(
-            "div",
-            { class: "tag-row" },
-            r.tags.map((t) => lmn("span", { class: "tag" }, t)),
+            "ul",
+            { class: "tags" },
+            r.tags.map((t) => lmn("li", null, t)),
           ),
         );
       }
-      return lmn("article", { class: r.featured ? "card card-featured" : "card" }, children);
+      return lmn("article", r.featured ? { class: "featured" } : null, children);
     }),
   ]);
 
@@ -270,7 +246,7 @@ export function renderHome(ctx) {
     main: lmn("main", null, [ossSection, skillsSection, experienceSection]),
     footerLeft: "B.S. in Computer Science, ISTTS Surabaya (2013) | English & Indonesian",
     footerRight: [
-      link("https://github.com/gunawanwijaya", "GitHub", { external: true, cls: "inline" }),
+      link("https://github.com/gunawanwijaya", "GitHub", { external: true }),
       " · Zero trackers. Built with lmnop SSR & self-hosted SIL OFL fonts.",
     ],
   });

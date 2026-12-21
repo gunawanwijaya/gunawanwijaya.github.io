@@ -76,7 +76,7 @@ export function buildProjects(ctx) {
       ],
       cardLinks: [
         { href: "/apprentice/", label: "Overview ->" },
-        { href: "https://github.com/gunawanwijaya/apprentice", label: "GitHub ->", external: true },
+        { href: "https://github.com/gunawanwijaya/apprentice", label: "GitHub", external: true },
       ],
       actions: [
         { href: "https://github.com/gunawanwijaya/apprentice", label: "Source on GitHub", primary: true, external: true, icon: "github" },
@@ -300,8 +300,8 @@ export function buildProjects(ctx) {
       ],
       cardLinks: [
         { href: "/exert/", label: "Overview ->" },
-        { href: "https://crates.io/crates/exert", label: "crates.io ->", external: true },
-        { href: "https://github.com/gunawanwijaya/exert", label: "GitHub ->", external: true },
+        { href: "https://crates.io/crates/exert", label: "crates.io", external: true },
+        { href: "https://github.com/gunawanwijaya/exert", label: "GitHub", external: true },
       ],
       actions: [
         { href: "https://crates.io/crates/exert", label: "crates.io", primary: true, external: true, icon: "package" },

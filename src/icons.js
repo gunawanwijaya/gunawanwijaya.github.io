@@ -4,10 +4,9 @@
 
 import { lmn } from "lmnop/lmn/ssr";
 
-/** @param {string} name @param {string} [cls] */
-export function uiIcon(name, cls = "btn-icon") {
+/** @param {string} name */
+export function uiIcon(name) {
   const base = {
-    class: cls,
     viewBox: "0 0 16 16",
     fill: "none",
     stroke: "currentColor",
@@ -87,12 +86,11 @@ export function uiIcon(name, cls = "btn-icon") {
 /**
  * Canonical project mark (CSS-driven light/dark tokens, zero inline <style> for strict CSP).
  * @param {"apic" | "apprentice" | "exert" | "lmnop" | "layar" | "davis"} id
- * @param {string} [cls]
  */
-export function projectMark(id, cls = "project-mark") {
+export function projectMark(id) {
   switch (id) {
     case "apic":
-      return lmn("svg", { class: cls, viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" }, [
+      return lmn("svg", { viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" }, [
         lmn("path", { d: "M5 11.5L20 20.5", stroke: "#e85d22", "stroke-width": "6.5", "stroke-linecap": "round" }),
         lmn("path", { d: "M5 32H20", stroke: "#1d9bf0", "stroke-width": "6.5", "stroke-linecap": "round" }),
         lmn("path", { d: "M5 52.5L20 43.5", stroke: "#00a878", "stroke-width": "6.5", "stroke-linecap": "round" }),
@@ -107,7 +105,7 @@ export function projectMark(id, cls = "project-mark") {
       ]);
 
     case "exert":
-      return lmn("svg", { class: cls, viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" }, [
+      return lmn("svg", { viewBox: "0 0 64 64", fill: "none", "aria-hidden": "true" }, [
         lmn("rect", { x: "7.8", y: "7.8", width: "48.4", height: "10.4", rx: "5.2", stroke: "#2274E0", "stroke-width": "3.6" }),
         lmn("circle", { cx: "13", cy: "13", r: "7", fill: "#2274E0" }),
         lmn("rect", { x: "7.8", y: "26.8", width: "34.4", height: "10.4", rx: "5.2", stroke: "#E86A17", "stroke-width": "3.6" }),
@@ -117,7 +115,7 @@ export function projectMark(id, cls = "project-mark") {
       ]);
 
     case "lmnop":
-      return lmn("svg", { class: cls, viewBox: "0 0 32 32", fill: "none", "aria-hidden": "true" }, [
+      return lmn("svg", { viewBox: "0 0 32 32", fill: "none", "aria-hidden": "true" }, [
         lmn("path", {
           class: "ic-lmnop-lt",
           d: "M13.5 5 3.5 16l10 11",
@@ -135,7 +133,7 @@ export function projectMark(id, cls = "project-mark") {
       ]);
 
     case "layar":
-      return lmn("svg", { class: cls, viewBox: "0 0 32 32", "aria-hidden": "true" }, [
+      return lmn("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" }, [
         lmn("rect", { class: "ic-layar-pane", x: "1", y: "1", width: "11", height: "30" }),
         lmn("rect", { class: "ic-layar-hi", x: "14", y: "1", width: "17", height: "14" }),
         lmn("rect", { class: "ic-layar-pane", x: "14", y: "17", width: "17", height: "14" }),
@@ -144,7 +142,7 @@ export function projectMark(id, cls = "project-mark") {
       ]);
 
     case "davis":
-      return lmn("svg", { class: cls, viewBox: "0 0 32 32", "aria-hidden": "true" }, [
+      return lmn("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" }, [
         lmn("rect", { class: "ic-davis-bar", x: "2", y: "21", width: "5", height: "9", rx: "1" }),
         lmn("rect", { class: "ic-davis-bar", x: "9.6", y: "13", width: "5", height: "17", rx: "1" }),
         lmn("rect", { class: "ic-davis-bar-dn", x: "17.3", y: "18", width: "5", height: "12", rx: "1" }),
@@ -159,7 +157,7 @@ export function projectMark(id, cls = "project-mark") {
       ]);
 
     case "apprentice":
-      return lmn("svg", { class: cls, viewBox: "0 0 32 32", fill: "none", "aria-hidden": "true" }, [
+      return lmn("svg", { viewBox: "0 0 32 32", fill: "none", "aria-hidden": "true" }, [
         lmn("path", { class: "ic-app-edge", d: "M6.5 9.5L15 16M6.5 22.5L15 16M18 16H25.5", "stroke-width": "2.4", "stroke-linecap": "round" }),
         lmn("polygon", {
           class: "ic-app-core",
