@@ -3,11 +3,16 @@
 // @ts-check
 
 import { lmn } from "lmnop/lmn/ssr";
+import { uiIcon } from "./icons.js";
 
 export const SITE_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none';";
 
-/** @param {string} href @param {string} label @param {{ external?: boolean, cls?: string }} [opts] */
+/**
+ * @param {string} href
+ * @param {import("lmnop/lmn/ssr").SsrTree} label
+ * @param {{ external?: boolean, cls?: string, icon?: string }} [opts]
+ */
 export function link(href, label, opts = {}) {
   /** @type {Record<string, string>} */
   const attrs = { href };
@@ -16,7 +21,8 @@ export function link(href, label, opts = {}) {
     attrs.target = "_blank";
     attrs.rel = "noopener";
   }
-  return lmn("a", attrs, label);
+  const content = opts.icon ? [uiIcon(opts.icon), lmn("span", null, label)] : label;
+  return lmn("a", attrs, content);
 }
 
 function brandMark() {
@@ -121,7 +127,7 @@ function themeSwitch() {
           type: "button",
           "data-set-theme": m.id,
           "aria-pressed": m.pressed,
-          "aria-label": `${m.label} theme`,
+          "aria-label": m.label + " theme",
           title: m.label,
         },
         [m.icon, lmn("span", { class: "theme-label" }, m.label)],
@@ -210,5 +216,5 @@ export function renderPage(opts) {
     lmn("body", null, [lmn("div", { class: "container" }, [topbar, opts.header, opts.main, footer])]),
   ]);
 
-  return `<!DOCTYPE html>\n${String(doc)}\n`;
+  return "<!DOCTYPE html>\n" + String(doc) + "\n";
 }

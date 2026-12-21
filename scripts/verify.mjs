@@ -17,6 +17,15 @@ const productPages = [
   "lmnop/davis/index.html",
 ];
 
+const iconAssets = [
+  "assets/apic.svg",
+  "assets/apprentice.svg",
+  "assets/exert.svg",
+  "assets/lmnop.svg",
+  "assets/layar.svg",
+  "assets/davis.svg",
+];
+
 const requiredFiles = [
   ".nojekyll",
   "CNAME",
@@ -26,7 +35,7 @@ const requiredFiles = [
   "index-boot.js",
   "index.js",
   ...productPages,
-  "apic/favicon.svg",
+  ...iconAssets,
   "apic/inspector/index.html",
   "apic/inspector/apic.wasm",
   "shape/index.html",
@@ -45,28 +54,60 @@ const requiredFiles = [
 
 for (const rel of requiredFiles) {
   const full = path.join(DIST, rel);
-  assert.ok(fs.existsSync(full), `Missing build output: dist/${rel}`);
+  assert.ok(fs.existsSync(full), "Missing build output: dist/" + rel);
   if (rel !== ".nojekyll") {
-    assert.ok(fs.statSync(full).size > 0, `Empty build output: dist/${rel}`);
+    assert.ok(fs.statSync(full).size > 0, "Empty build output: dist/" + rel);
   }
 }
 
 for (const rel of ["index.html", ...productPages]) {
   const html = fs.readFileSync(path.join(DIST, rel), "utf8");
-  assert.ok(html.startsWith("<!DOCTYPE html>"), `${rel} missing doctype`);
-  assert.ok(!html.includes("mailto:"), `${rel} must not contain raw mailto: links`);
-  assert.ok(!html.includes("fonts.googleapis.com"), `${rel} must not reference Google Fonts CDN`);
-  assert.ok(!html.includes("og-image.png"), `${rel} must not reference removed og-image.png`);
-  assert.ok(!html.includes("./shape/"), `${rel} still links to retired ./shape/`);
+  assert.ok(html.startsWith("<!DOCTYPE html>"), rel + " missing doctype");
+  assert.ok(!html.includes("<style"), rel + " must not contain inline <style> tags");
+  assert.ok(!html.includes("\\vert"), rel + " contains corrupted LaTeX sequence");
+  assert.ok(!html.includes("mailto:"), rel + " must not contain raw mailto: links");
+  assert.ok(!html.includes("fonts.googleapis.com"), rel + " must not reference Google Fonts CDN");
+  assert.ok(!html.includes("og-image.png"), rel + " must not reference removed og-image.png");
+  assert.ok(!html.includes("./shape/"), rel + " still links to retired ./shape/");
+}
+
+for (const rel of productPages) {
+  const html = fs.readFileSync(path.join(DIST, rel), "utf8");
+  assert.ok(!html.includes('id="favicon"'), rel + " must omit id=favicon so index.js preserves canonical mark");
 }
 
 const homeHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
-for (const href of ["/apprentice/", "/apic/", "/apic/inspector/", "/exert/", "/lmnop/", "/lmnop/layar/", "/lmnop/davis/"]) {
-  assert.ok(homeHtml.includes(`href="${href}"`), `index.html missing link to ${href}`);
+assert.ok(homeHtml.includes('id="oss"'), "index.html missing #oss section");
+assert.ok(!homeHtml.includes("Author |"), "index.html should not contain Author | subtitle");
+assert.ok(homeHtml.includes('href="https://www.onebrick.io/"'), "index.html missing Brick link");
+assert.ok(homeHtml.includes('href="https://koinworks.com/"'), "index.html missing KoinWorks link");
+assert.ok(homeHtml.includes('href="https://www.tokopedia.com/"'), "index.html missing Tokopedia link");
+assert.ok(!homeHtml.includes("pomona.id"), "index.html must not link dead pomona.id");
+assert.ok(!homeHtml.includes("github.com/brick-io/brock"), "index.html must not link 404 brick-io/brock");
+for (const href of ["#oss", "/apprentice/", "/apic/", "/apic/inspector/", "/exert/", "/lmnop/", "/lmnop/layar/", "/lmnop/davis/"]) {
+  assert.ok(homeHtml.includes('href="' + href + '"'), "index.html missing link to " + href);
 }
 
+const apprenticeHtml = fs.readFileSync(path.join(DIST, "apprentice/index.html"), "utf8");
+assert.ok(apprenticeHtml.includes("<details"), "apprentice/index.html missing <details> module rows");
+for (const dir of [
+  "01-delivery-sla-breach",
+  "02-classic-nlp",
+  "03-transformer-onnx",
+  "04-multimodal-ai",
+  "05-llm-gateway",
+  "06-production-rag",
+  "07-agents-mcp-evals",
+  "infra",
+]) {
+  assert.ok(apprenticeHtml.includes(dir), "apprentice/index.html missing module " + dir);
+}
+
+const exertHtml = fs.readFileSync(path.join(DIST, "exert/index.html"), "utf8");
+assert.ok(exertHtml.includes("v0.7.0"), "exert/index.html missing v0.7.0 pill");
+assert.ok(exertHtml.includes(".exert.jsonl"), "exert/index.html missing .exert.jsonl spec example");
+
 const apicHtml = fs.readFileSync(path.join(DIST, "apic/index.html"), "utf8");
-assert.ok(!apicHtml.includes('id="favicon"'), "apic/index.html must omit id=favicon so index.js preserves prism mark");
 assert.ok(apicHtml.includes('href="/apic/inspector/"'), "apic/index.html missing Inspector CTA");
 
 const inspectorHtml = fs.readFileSync(path.join(DIST, "apic/inspector/index.html"), "utf8");
@@ -80,4 +121,4 @@ assert.ok(shapeHtml.includes("https://gunawan.wijaya.cc/apic/inspector/"), "shap
 const shapeSw = fs.readFileSync(path.join(DIST, "shape/sw.js"), "utf8");
 assert.ok(shapeSw.includes("unregister()"), "shape/sw.js must unregister legacy worker");
 
-console.log(`[verify] OK (${requiredFiles.length} artifacts & invariants passed)`);
+console.log("[verify] OK (" + requiredFiles.length + " artifacts & invariants passed)");
