@@ -55,3 +55,24 @@ for (const [rel, html] of outputs) {
   fs.writeFileSync(dest, html, "utf8");
   console.log(`[ssr] ${rel} (${Buffer.byteLength(html)} B)`);
 }
+
+const demosManifestPath = path.join(DIST, "exert", "demos.json");
+if (!fs.existsSync(demosManifestPath)) {
+  throw new Error("Missing dist/exert/demos.json; run npm run fetch first.");
+}
+const demosManifest = JSON.parse(fs.readFileSync(demosManifestPath, "utf8"));
+const sitemapPaths = [
+  "/",
+  ...projects.map((p) => "/" + p.slug + "/"),
+  "/apic/inspector/",
+  ...(demosManifest.demos || []).map((d) => "/exert/" + d.slug + "/"),
+];
+const sitemapXml = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...sitemapPaths.map((p) => "  <url><loc>https://gunawan.wijaya.cc" + p + "</loc></url>"),
+  "</urlset>",
+  "",
+].join("\n");
+fs.writeFileSync(path.join(DIST, "sitemap.xml"), sitemapXml, "utf8");
+console.log("[ssr] sitemap.xml (" + Buffer.byteLength(sitemapXml) + " B, " + sitemapPaths.length + " URLs)");

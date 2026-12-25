@@ -9,6 +9,7 @@
   "scripts": {
     "fetch": "node scripts/fetch-assets.mjs",
     "ssr": "node scripts/build.mjs",
+    "og": "node scripts/gen-og.mjs",
     "verify": "node scripts/verify.mjs",
     "build": "npm run fetch && npm run ssr && npm run verify",
     "serve": "python3 -m http.server 8126 --directory dist"

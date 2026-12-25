@@ -242,6 +242,8 @@ export function renderHome(ctx) {
     description:
       "Gunawan Wijaya: Engineering Lead and Principal Backend Engineer (Go) focused on Applied AI, zero-skew ML serving, and distributed systems.",
     canonicalUrl: "https://gunawan.wijaya.cc/",
+    ogImage: "/og/home.png",
+    ogImageAlt: "Gunawan Wijaya — Engineering Lead & Principal Backend Engineer (Go), Applied AI",
     header,
     main: lmn("main", null, [ossSection, skillsSection, experienceSection]),
     footerLeft: "B.S. in Computer Science, ISTTS Surabaya (2013) | English & Indonesian",

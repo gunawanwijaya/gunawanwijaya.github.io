@@ -109,6 +109,8 @@ export function renderProject(project) {
     title: project.pageTitle,
     description: project.description,
     canonicalUrl: "https://gunawan.wijaya.cc/" + project.slug + "/",
+    ogImage: "/og/" + project.mark + ".png",
+    ogImageAlt: project.title + " — " + project.headline,
     faviconHref: project.faviconHref,
     dynamicFavicon: false,
     brandHref: project.brandHref,

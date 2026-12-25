@@ -467,6 +467,8 @@ export function buildProjects(ctx) {
           title: "lmn — Direct DOM & 1-Pass SSR",
           meta: "lmnop/lmn · lmnop/lmn/ssr · template · gesture",
           body: "Stateless DOM/SVG builder with LIS keyed list reconciliation, scoped AbortSignal lifecycles, template pools, and a zero-DOM server serializer.",
+          href: "/apic/inspector/",
+          linkLabel: "Live in /apic/inspector/ ->",
         },
         {
           title: "op — Scoped Signals & Scheduler",
@@ -551,6 +553,8 @@ export function buildProjects(ctx) {
           title: "layar/lay — Interactive DOM Stage",
           meta: "lay/stage · lay/pane · lay/split",
           body: "Lightweight tiling container with pointer/keyboard sash resizing, pane chrome, and strict zero-cross-import boundary from headless solver logic.",
+          href: "/exert/rummy/",
+          linkLabel: "Live in /exert/rummy/ ->",
         },
         {
           title: "CSP-Safe Styling & Schema",
@@ -631,6 +635,8 @@ export function buildProjects(ctx) {
           title: "Graph & Geo Renderers",
           meta: "vis/graph · vis/geo · vis/part",
           body: "Dedicated network/DAG canvas renderer with LOD probes and spatial hit grids, plus geographic and partition visualizations.",
+          href: "/exert/crm/",
+          linkLabel: "Live vis/graph in /exert/crm/ ->",
         },
         {
           title: "Governed Budgets & Schema",

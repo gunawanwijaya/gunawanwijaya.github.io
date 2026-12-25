@@ -27,9 +27,21 @@ const iconAssets = [
   "assets/davis.svg",
 ];
 
+const ogImages = [
+  "og/home.png",
+  "og/apprentice.png",
+  "og/apic.png",
+  "og/exert.png",
+  "og/lmnop.png",
+  "og/layar.png",
+  "og/davis.png",
+];
+
 const requiredFiles = [
   ".nojekyll",
   "CNAME",
+  "robots.txt",
+  "sitemap.xml",
   "favicon.svg",
   "index.html",
   "index.css",
@@ -37,6 +49,7 @@ const requiredFiles = [
   "index.js",
   ...productPages,
   ...iconAssets,
+  ...ogImages,
   "apic/inspector/index.html",
   "apic/inspector/apic.wasm",
   "exert/exert.wasm",
@@ -80,6 +93,11 @@ for (const rel of ["index.html", ...productPages]) {
   assert.ok(!html.includes("mailto:"), rel + " must not contain raw mailto: links");
   assert.ok(!html.includes("fonts.googleapis.com"), rel + " must not reference Google Fonts CDN");
   assert.ok(!html.includes("og-image.png"), rel + " must not reference removed og-image.png");
+  assert.ok(html.includes('property="og:image" content="https://gunawan.wijaya.cc/og/'), rel + " missing og:image");
+  assert.ok(html.includes('property="og:image:width" content="1200"'), rel + " missing og:image:width");
+  assert.ok(html.includes('property="og:image:height" content="630"'), rel + " missing og:image:height");
+  assert.ok(html.includes('name="twitter:card" content="summary_large_image"'), rel + " missing twitter:card");
+  assert.ok(html.includes('name="twitter:image" content="https://gunawan.wijaya.cc/og/'), rel + " missing twitter:image");
   assert.ok(!html.includes("./shape/"), rel + " still links to retired ./shape/");
 }
 
@@ -182,5 +200,25 @@ assert.ok(shapeHtml.includes("https://gunawan.wijaya.cc/apic/inspector/"), "shap
 
 const shapeSw = fs.readFileSync(path.join(DIST, "shape/sw.js"), "utf8");
 assert.ok(shapeSw.includes("unregister()"), "shape/sw.js must unregister legacy worker");
+
+for (const ogRel of ogImages) {
+  const buf = fs.readFileSync(path.join(DIST, ogRel));
+  assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", ogRel + " invalid PNG signature");
+  assert.equal(buf.readUInt32BE(16), 1200, ogRel + " PNG width must be 1200");
+  assert.equal(buf.readUInt32BE(20), 630, ogRel + " PNG height must be 630");
+}
+
+const robotsTxt = fs.readFileSync(path.join(DIST, "robots.txt"), "utf8");
+assert.ok(robotsTxt.includes("Sitemap: https://gunawan.wijaya.cc/sitemap.xml"), "robots.txt missing Sitemap");
+
+const sitemapXml = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
+for (const locPath of ["/", "/apprentice/", "/apic/", "/apic/inspector/", "/exert/", "/lmnop/", "/lmnop/layar/", "/lmnop/davis/"]) {
+  assert.ok(sitemapXml.includes("<loc>https://gunawan.wijaya.cc" + locPath + "</loc>"), "sitemap.xml missing " + locPath);
+}
+for (const demo of demosManifest.demos) {
+  assert.ok(sitemapXml.includes("<loc>https://gunawan.wijaya.cc/exert/" + demo.slug + "/</loc>"), "sitemap.xml missing demo " + demo.slug);
+}
+assert.ok(!sitemapXml.includes("/shape/"), "sitemap.xml must not list retired /shape/");
+assert.ok(!/blackjack/i.test(sitemapXml), "sitemap.xml must not list disallowed blackjack");
 
 console.log("[verify] OK (" + (requiredFiles.length + manifestFileCount) + " artifacts & invariants passed)");

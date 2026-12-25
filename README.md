@@ -22,7 +22,7 @@ Personal site and project pages hosted via GitHub Pages at [gunawan.wijaya.cc](h
 
 ```bash
 npm install
-npm run build
+npm run build  # regenerate static/og/*.png via `npm run og` when branding changes
 npm run serve
 ```
 
