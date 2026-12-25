@@ -13,10 +13,16 @@ const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
 const STATIC = path.join(ROOT, "static");
 const RESOLVED_APIC = path.join(ROOT, ".cache", "apic", "resolved.json");
+const RESOLVED_EXERT = path.join(ROOT, ".cache", "exert", "resolved.json");
 
-const apicMeta = fs.existsSync(RESOLVED_APIC)
-  ? JSON.parse(fs.readFileSync(RESOLVED_APIC, "utf8"))
-  : { tag: process.env.APIC_TAG || "v0.8.0" };
+if (!fs.existsSync(RESOLVED_APIC)) {
+  throw new Error("Missing .cache/apic/resolved.json; run npm run fetch first.");
+}
+if (!fs.existsSync(RESOLVED_EXERT)) {
+  throw new Error("Missing .cache/exert/resolved.json; run npm run fetch first.");
+}
+const apicMeta = JSON.parse(fs.readFileSync(RESOLVED_APIC, "utf8"));
+const exertMeta = JSON.parse(fs.readFileSync(RESOLVED_EXERT, "utf8"));
 
 const lmnopPkg = JSON.parse(
   fs.readFileSync(path.join(ROOT, "node_modules", "lmnop", "package.json"), "utf8"),
@@ -24,6 +30,7 @@ const lmnopPkg = JSON.parse(
 
 const projects = buildProjects({
   apicTag: apicMeta.tag,
+  exertTag: exertMeta.tag,
   lmnopVersion: lmnopPkg.version,
 });
 

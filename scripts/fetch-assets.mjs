@@ -14,6 +14,8 @@ const DIST_ROOT = path.join(ROOT, "dist");
 
 const APIC_REPO = process.env.APIC_REPO || "gunawanwijaya/apic";
 const REQUESTED_TAG = (process.env.APIC_TAG || "").trim();
+const EXERT_REPO = process.env.EXERT_REPO || "gunawanwijaya/exert";
+const REQUESTED_EXERT_TAG = (process.env.EXERT_TAG || "").trim();
 
 const FONT_PINS = {
   cacheKey: "sil-v1-inter4.1-cascadia2407.24-newsreader5.3.1",
@@ -267,5 +269,110 @@ async function hydrateFonts() {
   console.log(`[fonts] Staged ${expectedFiles.length} SIL OFL 1.1 assets -> dist/fonts/`);
 }
 
+/** @param {string} cacheDir */
+function verifyExertChecksums(cacheDir) {
+  const checksumsPath = path.join(cacheDir, "SHA256SUMS");
+  const lines = fs.readFileSync(checksumsPath, "utf8").split(/\r?\n/).filter(Boolean);
+  /** @type {Map<string, string>} */
+  const expected = new Map();
+  for (const line of lines) {
+    const m = /^([0-9a-f]{64})\s+\*?(.+)$/i.exec(line.trim());
+    if (m) expected.set(path.basename(m[2].trim()), m[1].toLowerCase());
+  }
+  for (const name of ["exert.wasm", "exert-demos.tar.gz"]) {
+    const want = expected.get(name);
+    if (!want) throw new Error(`SHA256SUMS missing entry for ${name}`);
+    const got = sha256File(path.join(cacheDir, name));
+    if (got !== want) {
+      throw new Error(`SHA-256 mismatch for ${name}: expected${want}, got ${got}`); } } }  async function resolveExertRelease() { const endpoint = REQUESTED_EXERT_TAG ? `https://api.github.com/repos/${EXERT_REPO}/releases/tags/${encodeURIComponent(REQUESTED_EXERT_TAG)}` : `https://api.github.com/repos/${EXERT_REPO}/releases/latest`;
+  const res = await fetch(endpoint, { headers: ghHeaders() });
+  if (!res.ok) {
+    throw new Error(`Failed to resolve exert release (${endpoint}): HTTP${res.status}`);
+  }
+  const data = /** @type {{ tag_name: string, assets: Array<{ name: string, browser_download_url: string }> }} */ (
+    await res.json()
+  );
+  if (!data.tag_name) throw new Error("exert release response missing tag_name");
+  return data;
+}
+
+async function hydrateExert() {
+  const needed = ["exert.wasm", "exert-demos.tar.gz", "SHA256SUMS"];
+  let tag = REQUESTED_EXERT_TAG;
+  /** @type {{ tag_name: string, assets: Array<{ name: string, browser_download_url: string }> } | null} */
+  let release = null;
+
+  if (tag && needed.every((f) => fs.existsSync(path.join(CACHE_ROOT, "exert", tag, f)))) {
+    console.log(`[exert] Cache hit for ${EXERT_REPO}@${tag} (skipped API)`);
+  } else {
+    release = await resolveExertRelease();
+    tag = release.tag_name;
+  }
+
+  const cacheDir = path.join(CACHE_ROOT, "exert", tag);
+  fs.mkdirSync(cacheDir, { recursive: true });
+
+  const cached = needed.every((f) => fs.existsSync(path.join(cacheDir, f)));
+  if (!cached) {
+    if (!release) release = await resolveExertRelease();
+    console.log(`[exert] Downloading ${EXERT_REPO}@${tag}...`);
+    for (const name of needed) {
+      const asset = release.assets.find((a) => a.name === name);
+      if (!asset) throw new Error(`Release ${tag} missing required asset${name}`);
+      await downloadFile(asset.browser_download_url, path.join(cacheDir, name));
+    }
+  } else if (release) {
+    console.log(`[exert] Cache hit for ${EXERT_REPO}@${tag}`);
+  }
+
+  verifyExertChecksums(cacheDir);
+
+  const outDir = path.join(DIST_ROOT, "exert");
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.copyFileSync(path.join(cacheDir, "exert.wasm"), path.join(outDir, "exert.wasm"));
+
+  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), "exert-demos-"));
+  try {
+    execFileSync("tar", ["-xzf", path.join(cacheDir, "exert-demos.tar.gz"), "-C", extractDir]);
+    const manifestPath = path.join(extractDir, "demos.json");
+    if (!fs.existsSync(manifestPath)) {
+      throw new Error("exert-demos.tar.gz missing demos.json manifest");
+    }
+    const manifest = /** @type {{ demos: Array<{ slug: string, files: Array<{ path: string, sha256: string }> }> }} */ (
+      JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+    );
+    for (const demo of manifest.demos || []) {
+      if (/blackjack/i.test(demo.slug)) {
+        throw new Error(`Disallowed demo slug in manifest: ${demo.slug}`);
+      }
+      const srcDemo = path.join(extractDir, demo.slug);
+      const dstDemo = path.join(outDir, demo.slug);
+      fs.cpSync(srcDemo, dstDemo, { recursive: true });
+      for (const f of demo.files || []) {
+        if (/blackjack/i.test(f.path)) {
+          throw new Error(`Disallowed file path in manifest: ${f.path}`);
+        }
+        const full = path.join(extractDir, f.path);
+        const got = sha256File(full);
+        if (got !== f.sha256.toLowerCase()) {
+          throw new Error(`Manifest SHA-256 mismatch for ${f.path}`);
+        }
+      }
+    }
+    fs.copyFileSync(manifestPath, path.join(outDir, "demos.json"));
+  } finally {
+    fs.rmSync(extractDir, { recursive: true, force: true });
+  }
+
+  fs.writeFileSync(
+    path.join(CACHE_ROOT, "exert", "resolved.json"),
+    JSON.stringify({ repo: EXERT_REPO, tag }, null, 2) + "\n",
+    "utf8",
+  );
+  console.log(`[exert] Verified SHA-256 & staged ${tag} -> dist/exert/`);
+}
+
 await hydrateApic();
+await hydrateExert();
 await hydrateFonts();

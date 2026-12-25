@@ -48,7 +48,7 @@ import { lmn } from "lmnop/lmn/ssr";
  * }} ProjectSpec
  */
 
-/** @param {{ apicTag: string, lmnopVersion: string }} ctx @returns {ProjectSpec[]} */
+/** @param {{ apicTag: string, exertTag: string, lmnopVersion: string }} ctx @returns {ProjectSpec[]} */
 export function buildProjects(ctx) {
   const lmnopTag = "v" + ctx.lmnopVersion;
 
@@ -279,8 +279,8 @@ export function buildProjects(ctx) {
       slug: "exert",
       mark: "exert",
       title: "exert",
-      version: "v0.7.0",
-      pageTitle: "exert v0.7.0 | Deterministic DAG Rule Engine & Two-Phase FSA Orchestrator",
+      version: ctx.exertTag,
+      pageTitle: "exert " + ctx.exertTag + " | Deterministic DAG Rule Engine & Two-Phase FSA Orchestrator",
       headline: "Deterministic DAG rule engine, two-phase FSA orchestrator, OTLP tee & MCP gateway in Rust",
       description:
         "exert: #![no_std]-capable Rust DAG/FSA rule engine and declarative .exert.jsonl quality-gate runner with OTLP tee, bounded /admin UI, and /mcp gateway.",
@@ -300,12 +300,15 @@ export function buildProjects(ctx) {
       ],
       cardLinks: [
         { href: "/exert/", label: "Overview ->" },
-        { href: "https://crates.io/crates/exert", label: "crates.io", external: true },
-        { href: "https://github.com/gunawanwijaya/exert", label: "GitHub", external: true },
+        { href: "/exert/crm/", label: "CRM Guardrail ->" },
+        { href: "/exert/rummy/", label: "Rummy WASM ->" },
       ],
       actions: [
-        { href: "https://crates.io/crates/exert", label: "crates.io", primary: true, external: true, icon: "package" },
+        { href: "/exert/crm/", label: "Launch CRM Guardrail", primary: true, icon: "launch" },
+        { href: "/exert/rummy/", label: "Launch Rummy WASM", icon: "launch" },
+        { href: "https://crates.io/crates/exert", label: "crates.io", external: true, icon: "package" },
         { href: "https://github.com/gunawanwijaya/exert", label: "GitHub", external: true, icon: "github" },
+        { href: "https://github.com/gunawanwijaya/exert/releases/tag/" + ctx.exertTag, label: "Release " + ctx.exertTag, external: true, icon: "tag" },
         { href: "https://docs.rs/exert", label: "docs.rs", external: true, icon: "book" },
         { href: "/", label: "gunawan.wijaya.cc", icon: "back" },
       ],
@@ -334,8 +337,34 @@ export function buildProjects(ctx) {
           ],
         },
       ],
-      pillarsHeading: "Crate Features & Architecture",
+      pillarsHeading: "Interactive WASM Showcases & Crate Architecture",
       pillars: [
+        {
+          title: "CRM Deal-Desk & AI SDR Guardrail",
+          meta: "/exert/crm/ · Pure exert.wasm",
+          body: [
+            "Two-phase Quote-to-Cash approval FSA, composable JSONL policy overlays (",
+            lmn("code", null, "eu-gdpr"),
+            ", ",
+            lmn("code", null, "quarter-freeze"),
+            "), and live ",
+            lmn("code", null, "OP_PROBE"),
+            " guardrails.",
+          ],
+          href: "/exert/crm/",
+          linkLabel: "Launch CRM Guardrail ->",
+        },
+        {
+          title: "Classic Rummy & Remi Indonesia",
+          meta: "/exert/rummy/ · Web Worker exert.wasm",
+          body: [
+            "Worker-isolated state, Stack Dig overlays, and per-round SHA-256 commit-reveal backed by the shared ",
+            lmn("code", null, "/exert/exert.wasm"),
+            " binary.",
+          ],
+          href: "/exert/rummy/",
+          linkLabel: "Launch Rummy WASM ->",
+        },
         {
           title: "Detached #![no_std] Core",
           meta: "lite (<=2 deps) · rbac · query · otel-core",
@@ -371,7 +400,7 @@ export function buildProjects(ctx) {
           body: "Enforces binary/WASM/admin byte ceilings, clippy/fmt/rustdoc hygiene, coverage floors, and 1:1 living-doc fragment sync in one auditable pipeline.",
         },
       ],
-      footerLeft: "exert v0.7.0 · MIT License",
+      footerLeft: "exert " + ctx.exertTag + " · MIT License",
       footerLinks: [
         { href: "https://crates.io/crates/exert", label: "crates.io", external: true },
         { href: "https://github.com/gunawanwijaya/exert", label: "GitHub", external: true },

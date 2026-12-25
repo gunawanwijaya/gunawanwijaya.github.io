@@ -38,6 +38,13 @@ const requiredFiles = [
   ...iconAssets,
   "apic/inspector/index.html",
   "apic/inspector/apic.wasm",
+  "exert/exert.wasm",
+  "exert/demos.json",
+  "exert/crm/index.html",
+  "exert/crm/rules/base.jsonl",
+  "exert/rummy/index.html",
+  "exert/rummy/dealer.worker.js",
+  "exert/rummy/rules/base.jsonl",
   "shape/index.html",
   "shape/redirect.js",
   "shape/sw.js",
@@ -114,8 +121,22 @@ for (const dir of [
   assert.ok(apprenticeHtml.includes(dir), "apprentice/index.html missing module " + dir);
 }
 
+const apicResolved = JSON.parse(fs.readFileSync(path.join(process.cwd(), ".cache/apic/resolved.json"), "utf8"));
+const exertResolved = JSON.parse(fs.readFileSync(path.join(process.cwd(), ".cache/exert/resolved.json"), "utf8"));
 const exertHtml = fs.readFileSync(path.join(DIST, "exert/index.html"), "utf8");
-assert.ok(exertHtml.includes("v0.7.0"), "exert/index.html missing v0.7.0 pill");
+assert.ok(exertHtml.includes(exertResolved.tag), "exert/index.html missing release tag " + exertResolved.tag);
+assert.ok(exertHtml.includes('href="/exert/crm/"'), "exert/index.html missing /exert/crm/ link");
+assert.ok(exertHtml.includes('href="/exert/rummy/"'), "exert/index.html missing /exert/rummy/ link");
+const apicResolvedHtml = fs.readFileSync(path.join(DIST, "apic/index.html"), "utf8");
+assert.ok(apicResolvedHtml.includes(apicResolved.tag), "apic/index.html missing release tag " + apicResolved.tag);
+for (const demoRel of ["exert/crm/index.html", "exert/rummy/index.html"]) {
+  const demoHtml = fs.readFileSync(path.join(DIST, demoRel), "utf8");
+  assert.ok(demoHtml.includes("Content-Security-Policy"), demoRel + " missing CSP meta");
+  assert.ok(demoHtml.includes("exert.wasm"), demoRel + " missing exert.wasm reference");
+}
+for (const entry of fs.globSync("**/*", { cwd: DIST })) {
+  assert.ok(!/blackjack/i.test(entry), "Disallowed blackjack artifact in dist/: " + entry);
+}
 assert.ok(exertHtml.includes("<figcaption>"), "exert/index.html missing semantic <figcaption>");
 assert.ok(exertHtml.includes(".exert.jsonl"), "exert/index.html missing .exert.jsonl spec example");
 
