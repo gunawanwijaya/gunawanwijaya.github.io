@@ -3,6 +3,7 @@
 // @ts-check
 
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -40,11 +41,6 @@ const requiredFiles = [
   "apic/inspector/apic.wasm",
   "exert/exert.wasm",
   "exert/demos.json",
-  "exert/crm/index.html",
-  "exert/crm/rules/base.jsonl",
-  "exert/rummy/index.html",
-  "exert/rummy/dealer.worker.js",
-  "exert/rummy/rules/base.jsonl",
   "shape/index.html",
   "shape/redirect.js",
   "shape/sw.js",
@@ -125,15 +121,48 @@ const apicResolved = JSON.parse(fs.readFileSync(path.join(process.cwd(), ".cache
 const exertResolved = JSON.parse(fs.readFileSync(path.join(process.cwd(), ".cache/exert/resolved.json"), "utf8"));
 const exertHtml = fs.readFileSync(path.join(DIST, "exert/index.html"), "utf8");
 assert.ok(exertHtml.includes(exertResolved.tag), "exert/index.html missing release tag " + exertResolved.tag);
-assert.ok(exertHtml.includes('href="/exert/crm/"'), "exert/index.html missing /exert/crm/ link");
-assert.ok(exertHtml.includes('href="/exert/rummy/"'), "exert/index.html missing /exert/rummy/ link");
 const apicResolvedHtml = fs.readFileSync(path.join(DIST, "apic/index.html"), "utf8");
 assert.ok(apicResolvedHtml.includes(apicResolved.tag), "apic/index.html missing release tag " + apicResolved.tag);
-for (const demoRel of ["exert/crm/index.html", "exert/rummy/index.html"]) {
-  const demoHtml = fs.readFileSync(path.join(DIST, demoRel), "utf8");
-  assert.ok(demoHtml.includes("Content-Security-Policy"), demoRel + " missing CSP meta");
-  assert.ok(demoHtml.includes("exert.wasm"), demoRel + " missing exert.wasm reference");
+
+/** @param {string} p */
+const sha256Of = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+
+const demosManifest = JSON.parse(fs.readFileSync(path.join(DIST, "exert/demos.json"), "utf8"));
+assert.ok(Array.isArray(demosManifest.demos) && demosManifest.demos.length > 0, "exert/demos.json has no demos");
+assert.equal(
+  sha256Of(path.join(DIST, "exert/exert.wasm")),
+  String(demosManifest.wasm_sha256).toLowerCase(),
+  "dist/exert/exert.wasm SHA-256 does not match demos.json",
+);
+
+let manifestFileCount = 0;
+for (const demo of demosManifest.demos) {
+  assert.ok(!/blackjack/i.test(demo.slug), "Disallowed demo slug in demos.json: " + demo.slug);
+  const demoHref = 'href="/exert/' + demo.slug + '/"';
+  assert.ok(homeHtml.includes(demoHref), "index.html missing link to /exert/" + demo.slug + "/");
+  assert.ok(exertHtml.includes(demoHref), "exert/index.html missing link to /exert/" + demo.slug + "/");
+
+  for (const f of demo.files) {
+    const full = path.join(DIST, "exert", f.path);
+    assert.ok(fs.existsSync(full), "Missing staged demo file: dist/exert/" + f.path);
+    assert.equal(fs.statSync(full).size, f.bytes, "Byte size mismatch for dist/exert/" + f.path);
+    assert.equal(sha256Of(full), String(f.sha256).toLowerCase(), "SHA-256 mismatch for dist/exert/" + f.path);
+    manifestFileCount += 1;
+  }
+
+  const demoIndexRel = "exert/" + demo.slug + "/index.html";
+  const demoHtml = fs.readFileSync(path.join(DIST, demoIndexRel), "utf8");
+  assert.ok(demoHtml.includes("Content-Security-Policy"), demoIndexRel + " missing CSP meta");
+  assert.ok(demoHtml.includes("exert.wasm"), demoIndexRel + " missing exert.wasm reference");
+  assert.ok(!/blackjack/i.test(demoHtml), demoIndexRel + " references disallowed blackjack");
+  if (demo.has_worker) {
+    const wk = path.join(DIST, "exert", demo.slug, "dealer.worker.js");
+    assert.ok(fs.existsSync(wk) && fs.statSync(wk).size > 0, "Missing worker for " + demo.slug);
+  }
 }
+
+assert.ok(!/blackjack/i.test(homeHtml), "index.html must not reference blackjack");
+assert.ok(!/blackjack/i.test(exertHtml), "exert/index.html must not reference blackjack");
 for (const entry of fs.globSync("**/*", { cwd: DIST })) {
   assert.ok(!/blackjack/i.test(entry), "Disallowed blackjack artifact in dist/: " + entry);
 }
@@ -154,4 +183,4 @@ assert.ok(shapeHtml.includes("https://gunawan.wijaya.cc/apic/inspector/"), "shap
 const shapeSw = fs.readFileSync(path.join(DIST, "shape/sw.js"), "utf8");
 assert.ok(shapeSw.includes("unregister()"), "shape/sw.js must unregister legacy worker");
 
-console.log("[verify] OK (" + requiredFiles.length + " artifacts & invariants passed)");
+console.log("[verify] OK (" + (requiredFiles.length + manifestFileCount) + " artifacts & invariants passed)");

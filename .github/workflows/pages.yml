@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build & Verify (lmnop SSR + apic)
+    name: Build & Verify (lmnop SSR + apic + exert)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
