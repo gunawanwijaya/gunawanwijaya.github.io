@@ -115,7 +115,6 @@ assert.ok(homeHtml.includes('href="https://www.onebrick.io/"'), "index.html miss
 assert.ok(homeHtml.includes('href="https://koinworks.com/"'), "index.html missing KoinWorks link");
 assert.ok(homeHtml.includes('href="https://www.tokopedia.com/"'), "index.html missing Tokopedia link");
 assert.ok(!homeHtml.includes("pomona.id"), "index.html must not link dead pomona.id");
-assert.ok(!homeHtml.includes("github.com/brick-io/brock"), "index.html must not link 404 brick-io/brock");
 for (const href of ["#oss", "/apprentice/", "/apic/", "/apic/inspector/", "/exert/", "/lmnop/", "/lmnop/layar/", "/lmnop/davis/"]) {
   assert.ok(homeHtml.includes('href="' + href + '"'), "index.html missing link to " + href);
 }

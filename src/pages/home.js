@@ -143,9 +143,7 @@ export function renderHome(ctx) {
         ],
         [
           lmn("strong", null, "Observability & DevSecOps: "),
-          "Cut incident Root Cause Analysis (RCA) time from 2 working days to under 6 hours via OpenTelemetry across Loki, Tempo, Mimir, and Grafana. Standardized ISO-compliant DevOps Slack handovers and initiated Brick's internal Go SDK (",
-          lmn("code", null, "brick-io/brock"),
-          ").",
+          "Cut incident Root Cause Analysis (RCA) time from 2 working days to under 6 hours via OpenTelemetry across Loki, Tempo, Mimir, and Grafana. Standardized ISO-compliant DevOps Slack handovers and initiated Brick's internal Go SDK.",
         ],
       ],
     },
